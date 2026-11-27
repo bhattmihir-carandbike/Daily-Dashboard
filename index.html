@@ -1474,6 +1474,8 @@ async function fetchDailyTrigger(){
     Object.entries(OEM_MAP).forEach(([ck,info])=>{
       const n=(info.model||'').toLowerCase().replace(/[\s'' \-\(\)]/g,'');
       if(n){if(!mLU[n])mLU[n]=[];mLU[n].push(ck);}
+      const nk=ck.toLowerCase().replace(/[\s'' \-\(\)]/g,'');
+      if(nk&&nk!==n){if(!mLU[nk])mLU[nk]=[];mLU[nk].push(ck);}
     });
     const resp=await fetch('https://docs.google.com/spreadsheets/d/1KTfrFucSwkstyBJjWrO-gLaxP8yGvuhqADzuUjyc5EI/export?format=csv&gid=2015909339');
     if(!resp.ok)return;
@@ -2521,4 +2523,5 @@ setTimeout(()=>fetchFromSheets().catch(()=>{}),200);
 </script>
 
 </body></html>
+
 
