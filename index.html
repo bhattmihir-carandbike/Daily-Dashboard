@@ -1594,7 +1594,7 @@ async function fetchFromSheets(){
         else{const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;}
       } else if(/bgauss/i.test(adset)){
         const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;
-      }
+      } else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';}
       if(!campKey||campKey==='Other')continue;
       const k=date+'|'+campKey;
       if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else agg[k]=[leads,spend];
@@ -1632,6 +1632,7 @@ function loadExcelFile(input){
         if(campFor==='Classic Legends 2W'){const cl=getCLModelFromAdSet(adset);if(cl)campKey=cl;else continue;}
         else if(/bgauss/i.test(campFor)){if(OEM_MAP[campFor]){campKey=campFor;}else{const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;}}
         else if(/bgauss/i.test(adset)){const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;}
+        else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';}
         if(!campKey||campKey==='Other')continue;
         const k=date+'|'+campKey;
         if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else{agg[k]=[leads,spend];}
@@ -1897,7 +1898,7 @@ function getActiveForMonthTrig(){
   Object.keys(DT_GEN_M).forEach(k=>{
     const sep=k.lastIndexOf('|');const date=k.substring(0,sep);const ck=k.substring(sep+1);
     if(selMonthTrig!=='all'&&!date.startsWith(selMonthTrig))return;
-    const info=OEM_MAP[ck];if(info){oems.add(info.oem);camps.add(ck);}
+    const info=OEM_MAP[ck];if(info)camps.add(ck);
   });
   return{oems,camps};
 }
@@ -2520,3 +2521,4 @@ setTimeout(()=>fetchFromSheets().catch(()=>{}),200);
 </script>
 
 </body></html>
+
