@@ -1487,6 +1487,7 @@ async function fetchDailyTrigger(){
     const iSource=hdr.findIndex(h=>h.includes('source'));
     const iPush=hdr.findIndex(h=>h.includes('push date'));
     const iModel=hdr.findIndex(h=>h==='model'||(h.includes('model')&&!h.includes('variant')&&!h.includes('form')));
+    const iMake=hdr.findIndex(h=>h==='make'||(h.includes('make')&&!h.includes('remark')&&!h.includes('name')));
     const iStatus=hdr.findIndex(h=>h==='status'||h==='lead status'||h.includes('status'));
     const iState=hdr.findIndex(h=>h==='state');
     if([iPartner,iSource,iPush].some(i=>i===-1)){console.warn('DailyTrigger: missing cols');return;}
@@ -1524,7 +1525,9 @@ async function fetchDailyTrigger(){
       if(ck2)campKeys.add(ck2);
       if(iModel!==-1){
         const dtMod=(row[iModel]||'').trim().toLowerCase().replace(/[\s'' \-\(\)]/g,'');
+        const dtMake=iMake!==-1?(row[iMake]||'').trim().toLowerCase().replace(/[\s'' \-\(\)]/g,''):'';
         (mLU[dtMod]||[]).forEach(ck=>campKeys.add(ck));
+        if(dtMake)(mLU[dtMake+dtMod]||[]).forEach(ck=>campKeys.add(ck));
       }
       campKeys.forEach(ck=>{
         const mk=date+'|'+ck;
@@ -1539,7 +1542,9 @@ async function fetchDailyTrigger(){
         if(ck2){const mk2=date+'|'+ck2;nbM[mk2]=(nbM[mk2]||0)+1;}
         if(iModel!==-1){
           const dtMod=(row[iModel]||'').trim().toLowerCase().replace(/[\s'' \-\(\)]/g,'');
+          const dtMake=iMake!==-1?(row[iMake]||'').trim().toLowerCase().replace(/[\s'' \-\(\)]/g,''):'';
           (mLU[dtMod]||[]).forEach(ck=>{const mk=date+'|'+ck;nbM[mk]=(nbM[mk]||0)+1;});
+          if(dtMake)(mLU[dtMake+dtMod]||[]).forEach(ck=>{const mk=date+'|'+ck;nbM[mk]=(nbM[mk]||0)+1;});
         }
       }
     }
@@ -2523,5 +2528,6 @@ setTimeout(()=>fetchFromSheets().catch(()=>{}),200);
 </script>
 
 </body></html>
+
 
 
