@@ -1347,15 +1347,16 @@ const OEM_MAP = {
   "CL Jawa 42 FJ":    {oem:"Classic Legends", model:"Jawa 42 FJ",       hex:"#a855f7"},
   "CL Yezdi Scrambler":{oem:"Classic Legends",model:"Yezdi Scrambler",  hex:"#c084fc"},
   "CL Yezdi Roadster":{oem:"Classic Legends", model:"Yezdi Roadster",   hex:"#d946ef"},
-  "Honda Activa 6G":   {oem:"Honda",            model:"Activa 6G",     hex:"#10b981"},
+  "Honda Activa 6G":   {oem:"Honda Bikes",      model:"Activa 6G",     hex:"#10b981"},
   "JLR Defender":      {oem:"JLR",              model:"Defender",      hex:"#f97316"},
-  "Honda SP125":       {oem:"Honda",            model:"SP125",         hex:"#0d9488"},
+  "Honda SP125":       {oem:"Honda Bikes",      model:"SP125",         hex:"#0d9488"},
   "TharRoxx":          {oem:"Mahindra",         model:"Thar Roxx",     hex:"#f59e0b"},
-  "Honda CB350":       {oem:"Honda",            model:"CB350",         hex:"#22c55e"},
+  "Honda CB350":       {oem:"Honda Bikes",      model:"CB350",         hex:"#22c55e"},
   "Simple Energy":     {oem:"Simple Energy",    model:"Simple One",    hex:"#6366f1"},
-  "Honda H'Ness CB350":{oem:"Honda",            model:"H'Ness CB350",  hex:"#06b6d4"},
+  "Honda H'Ness CB350":{oem:"Honda Bikes",      model:"H'Ness CB350",  hex:"#06b6d4"},
   "3X0":               {oem:"Mahindra",         model:"3X0",           hex:"#ef4444"},
-  "Honda CB350RS":     {oem:"Honda",            model:"CB350RS",       hex:"#a855f7"},
+  "Honda CB350RS":     {oem:"Honda Bikes",      model:"CB350RS",       hex:"#a855f7"},
+  "Honda Elevate":     {oem:"Honda Cars",       model:"Elevate",       hex:"#1a56db"},
   "BGauss OoWah":     {oem:"BGauss",           model:"Oo Wah",        hex:"#22d3ee"},
   "BGauss RUV350":    {oem:"BGauss",           model:"RUV350",        hex:"#06b6d4"},
   "BGauss C12Max":    {oem:"BGauss",           model:"C12",           hex:"#0891b2"},
@@ -1365,7 +1366,8 @@ const OEM_MAP = {
 const OEM_COLORS = {
   "Spinny":          {hex:"#3848d4", bg:"rgba(56,72,212,.12)"},
   "Cars24":          {hex:"#0ea5e9", bg:"rgba(14,165,233,.12)"},
-  "Honda":           {hex:"#cc0000", bg:"rgba(204,0,0,.1)"},
+  "Honda Bikes":     {hex:"#cc0000", bg:"rgba(204,0,0,.1)"},
+  "Honda Cars":      {hex:"#1a56db", bg:"rgba(26,86,219,.1)"},
   "JLR":             {hex:"#c07020", bg:"rgba(192,112,32,.12)"},
   "Classic Legends": {hex:"#8b5cf6", bg:"rgba(139,92,246,.12)"},
   "Mahindra":        {hex:"#d97706", bg:"rgba(217,119,6,.12)"},
@@ -1374,8 +1376,8 @@ const OEM_COLORS = {
   "BGauss":          {hex:"#0891b2", bg:"rgba(8,145,178,.12)"},
 };
 
-const PARTNER_TO_OEM_GROUP={'Spinny':'Spinny','Spinny Sell Car':'Spinny','Cars24':'Cars24','Cars24 (Sell Car)':'Cars24','Honda Bikes':'Honda','Honda Cars':'Honda','Policy Bazzar':'Policy Bazzar','Classic Legends':'Classic Legends','JLR':'JLR','Mahindra':'Mahindra','Simple Energy':'Simple Energy','BGauss Bikes':'BGauss'};
-const OEM_TO_DT_PARTNERS={'Spinny':['Spinny','Spinny Sell Car'],'Cars24':['Cars24','Cars24 (Sell Car)'],'Honda':['Honda Bikes','Honda Cars'],'Policy Bazzar':['Policy Bazzar'],'Classic Legends':['Classic Legends'],'JLR':['JLR'],'Mahindra':['Mahindra'],'Simple Energy':['Simple Energy'],'BGauss':['BGauss Bikes']};
+const PARTNER_TO_OEM_GROUP={'Spinny':'Spinny','Spinny Sell Car':'Spinny','Cars24':'Cars24','Cars24 (Sell Car)':'Cars24','Honda Bikes':'Honda Bikes','Honda Cars':'Honda Cars','Policy Bazzar':'Policy Bazzar','Classic Legends':'Classic Legends','JLR':'JLR','Mahindra':'Mahindra','Simple Energy':'Simple Energy','BGauss Bikes':'BGauss'};
+const OEM_TO_DT_PARTNERS={'Spinny':['Spinny','Spinny Sell Car'],'Cars24':['Cars24','Cars24 (Sell Car)'],'Honda Bikes':['Honda Bikes'],'Honda Cars':['Honda Cars'],'Policy Bazzar':['Policy Bazzar'],'Classic Legends':['Classic Legends'],'JLR':['JLR'],'Mahindra':['Mahindra'],'Simple Energy':['Simple Energy'],'BGauss':['BGauss Bikes']};
 const DT_PARTNER_TO_CAMP={'Spinny':'Spinny Used Car','Spinny Sell Car':'Spinny Sell Car','Cars24':'Cars24','Cars24 (Sell Car)':'Cars24 Sell Car'};
 const MONTHS_SHORT=["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
