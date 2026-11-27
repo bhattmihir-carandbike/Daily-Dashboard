@@ -1374,8 +1374,8 @@ const OEM_COLORS = {
   "BGauss":          {hex:"#0891b2", bg:"rgba(8,145,178,.12)"},
 };
 
-const PARTNER_TO_OEM_GROUP={'Spinny':'Spinny','Spinny Sell Car':'Spinny','Cars24':'Cars24','Cars24 (Sell Car)':'Cars24','Honda Bikes':'Honda','Policy Bazzar':'Policy Bazzar','Classic Legends':'Classic Legends','JLR':'JLR','Mahindra':'Mahindra','Simple Energy':'Simple Energy','BGauss Bikes':'BGauss'};
-const OEM_TO_DT_PARTNERS={'Spinny':['Spinny','Spinny Sell Car'],'Cars24':['Cars24','Cars24 (Sell Car)'],'Honda':['Honda Bikes'],'Policy Bazzar':['Policy Bazzar'],'Classic Legends':['Classic Legends'],'JLR':['JLR'],'Mahindra':['Mahindra'],'Simple Energy':['Simple Energy'],'BGauss':['BGauss Bikes']};
+const PARTNER_TO_OEM_GROUP={'Spinny':'Spinny','Spinny Sell Car':'Spinny','Cars24':'Cars24','Cars24 (Sell Car)':'Cars24','Honda Bikes':'Honda','Honda Cars':'Honda','Policy Bazzar':'Policy Bazzar','Classic Legends':'Classic Legends','JLR':'JLR','Mahindra':'Mahindra','Simple Energy':'Simple Energy','BGauss Bikes':'BGauss'};
+const OEM_TO_DT_PARTNERS={'Spinny':['Spinny','Spinny Sell Car'],'Cars24':['Cars24','Cars24 (Sell Car)'],'Honda':['Honda Bikes','Honda Cars'],'Policy Bazzar':['Policy Bazzar'],'Classic Legends':['Classic Legends'],'JLR':['JLR'],'Mahindra':['Mahindra'],'Simple Energy':['Simple Energy'],'BGauss':['BGauss Bikes']};
 const DT_PARTNER_TO_CAMP={'Spinny':'Spinny Used Car','Spinny Sell Car':'Spinny Sell Car','Cars24':'Cars24','Cars24 (Sell Car)':'Cars24 Sell Car'};
 const MONTHS_SHORT=["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -1887,10 +1887,6 @@ function setGroup(g){groupByDate=g;document.getElementById('btnDetail').classLis
 /* ─── TRIGGER ANALYSIS FILTER ─────────────────────── */
 function getActiveForMonthTrig(){
   const oems=new Set(),camps=new Set();
-  RAW.forEach(r=>{
-    if(selMonthTrig!=='all'&&!r[0].startsWith(selMonthTrig))return;
-    const info=OEM_MAP[r[1]];if(info){oems.add(info.oem);camps.add(r[1]);}
-  });
   Object.keys(DT_GEN).forEach(k=>{
     const sep=k.lastIndexOf('|');const date=k.substring(0,sep);const partner=k.substring(sep+1);
     if(selMonthTrig!=='all'&&!date.startsWith(selMonthTrig))return;
