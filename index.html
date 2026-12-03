@@ -1361,6 +1361,9 @@ const OEM_MAP = {
   "BGauss RUV350":    {oem:"BGauss",           model:"RUV350",        hex:"#06b6d4"},
   "BGauss C12Max":    {oem:"BGauss",           model:"C12",           hex:"#0891b2"},
   "BGauss C12MaxR":   {oem:"BGauss",           model:"C12 MaxR",      hex:"#0e7490"},
+  "Revolt RV400":    {oem:"Revolt Bikes",     model:"RV400",         hex:"#e11d48"},
+  "Revolt RV1":      {oem:"Revolt Bikes",     model:"RV1",           hex:"#f43f5e"},
+  "Revolt RVX":      {oem:"Revolt Bikes",     model:"RVX",           hex:"#be123c"},
 };
 
 const OEM_COLORS = {
@@ -1374,10 +1377,11 @@ const OEM_COLORS = {
   "Simple Energy":   {hex:"#6366f1", bg:"rgba(99,102,241,.12)"},
   "Policy Bazzar":   {hex:"#16a34a", bg:"rgba(22,163,74,.12)"},
   "BGauss":          {hex:"#0891b2", bg:"rgba(8,145,178,.12)"},
+  "Revolt Bikes":    {hex:"#e11d48", bg:"rgba(225,29,72,.1)"},
 };
 
-const PARTNER_TO_OEM_GROUP={'Spinny':'Spinny','Spinny Sell Car':'Spinny','Cars24':'Cars24','Cars24 (Sell Car)':'Cars24','Honda Bikes':'Honda Bikes','Honda Cars':'Honda Cars','Policy Bazzar':'Policy Bazzar','Classic Legends':'Classic Legends','JLR':'JLR','Mahindra':'Mahindra','Simple Energy':'Simple Energy','BGauss Bikes':'BGauss'};
-const OEM_TO_DT_PARTNERS={'Spinny':['Spinny','Spinny Sell Car'],'Cars24':['Cars24','Cars24 (Sell Car)'],'Honda Bikes':['Honda Bikes'],'Honda Cars':['Honda Cars'],'Policy Bazzar':['Policy Bazzar'],'Classic Legends':['Classic Legends'],'JLR':['JLR'],'Mahindra':['Mahindra'],'Simple Energy':['Simple Energy'],'BGauss':['BGauss Bikes']};
+const PARTNER_TO_OEM_GROUP={'Spinny':'Spinny','Spinny Sell Car':'Spinny','Cars24':'Cars24','Cars24 (Sell Car)':'Cars24','Honda Bikes':'Honda Bikes','Honda Cars':'Honda Cars','Policy Bazzar':'Policy Bazzar','Classic Legends':'Classic Legends','JLR':'JLR','Mahindra':'Mahindra','Simple Energy':'Simple Energy','BGauss Bikes':'BGauss','Revolt Bikes':'Revolt Bikes'};
+const OEM_TO_DT_PARTNERS={'Spinny':['Spinny','Spinny Sell Car'],'Cars24':['Cars24','Cars24 (Sell Car)'],'Honda Bikes':['Honda Bikes'],'Honda Cars':['Honda Cars'],'Policy Bazzar':['Policy Bazzar'],'Classic Legends':['Classic Legends'],'JLR':['JLR'],'Mahindra':['Mahindra'],'Simple Energy':['Simple Energy'],'BGauss':['BGauss Bikes'],'Revolt Bikes':['Revolt Bikes']};
 const DT_PARTNER_TO_CAMP={'Spinny':'Spinny Used Car','Spinny Sell Car':'Spinny Sell Car','Cars24':'Cars24','Cars24 (Sell Car)':'Cars24 Sell Car'};
 const MONTHS_SHORT=["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -2528,6 +2532,7 @@ setTimeout(()=>fetchFromSheets().catch(()=>{}),200);
 </script>
 
 </body></html>
+
 
 
 
