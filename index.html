@@ -1364,6 +1364,7 @@ const OEM_MAP = {
   "Revolt RV400":    {oem:"Revolt Bikes",     model:"RV400",         hex:"#e11d48"},
   "Revolt RV1":      {oem:"Revolt Bikes",     model:"RV1",           hex:"#f43f5e"},
   "Revolt RVX":      {oem:"Revolt Bikes",     model:"RVX",           hex:"#be123c"},
+  "Revolt RV BlazeX":{oem:"Revolt Bikes",     model:"RV BlazeX",     hex:"#fb7185"},
 };
 
 const OEM_COLORS = {
@@ -1430,6 +1431,13 @@ function getBGaussModelFromAdSet(adset){
   if(/^C12Max/i.test(p))  return 'BGauss C12Max';
   if(/^RUV350/i.test(p))  return 'BGauss RUV350';
   if(/^oowah/i.test(p))   return 'BGauss OoWah';
+  return null;
+}
+function getRevoltModelFromAdSet(adset){
+  if(/revolt.*blazex/i.test(adset))return 'Revolt RV BlazeX';
+  if(/revolt.*rv400/i.test(adset)) return 'Revolt RV400';
+  if(/revolt.*rv1\b/i.test(adset)) return 'Revolt RV1';
+  if(/revolt.*rvx/i.test(adset))   return 'Revolt RVX';
   return null;
 }
 function rebuildMonthOptions(rows){
@@ -1606,6 +1614,7 @@ async function fetchFromSheets(){
       } else if(/bgauss/i.test(adset)){
         const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;
       } else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';}
+      else if(/revolt/i.test(adset)||/revolt/i.test(campFor)){const rv=getRevoltModelFromAdSet(adset);if(!rv)continue;campKey=rv;}
       if(!campKey||campKey==='Other')continue;
       const k=date+'|'+campKey;
       if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else agg[k]=[leads,spend];
@@ -1644,6 +1653,7 @@ function loadExcelFile(input){
         else if(/bgauss/i.test(campFor)){if(OEM_MAP[campFor]){campKey=campFor;}else{const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;}}
         else if(/bgauss/i.test(adset)){const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;}
         else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';}
+        else if(/revolt/i.test(adset)||/revolt/i.test(campFor)){const rv=getRevoltModelFromAdSet(adset);if(!rv)continue;campKey=rv;}
         if(!campKey||campKey==='Other')continue;
         const k=date+'|'+campKey;
         if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else{agg[k]=[leads,spend];}
@@ -2532,6 +2542,7 @@ setTimeout(()=>fetchFromSheets().catch(()=>{}),200);
 </script>
 
 </body></html>
+
 
 
 
