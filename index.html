@@ -1549,15 +1549,17 @@ async function fetchDailyTrigger(){
         if(isFail){if(!dtFailM[mk])dtFailM[mk]={fb:0,org:0,cross:0};dtFailM[mk][srcType]++;}
         if(isDupl){if(!dtDuplM[mk])dtDuplM[mk]={fb:0,org:0,cross:0};dtDuplM[mk][srcType]++;}
       });
-      if(src==='Facebook'){
+      if(srcL==='facebook'){
         nb[pk]=(nb[pk]||0)+1;
-        if(ck2){const mk2=date+'|'+ck2;nbM[mk2]=(nbM[mk2]||0)+1;}
+        const fbCamps=new Set();
+        if(ck2)fbCamps.add(ck2);
         if(iModel!==-1){
           const dtMod=(row[iModel]||'').trim().toLowerCase().replace(/[\s'' \-\(\)]/g,'');
           const dtMake=iMake!==-1?(row[iMake]||'').trim().toLowerCase().replace(/[\s'' \-\(\)]/g,''):'';
-          (mLU[dtMod]||[]).forEach(ck=>{const mk=date+'|'+ck;nbM[mk]=(nbM[mk]||0)+1;});
-          if(dtMake)(mLU[dtMake+dtMod]||[]).forEach(ck=>{const mk=date+'|'+ck;nbM[mk]=(nbM[mk]||0)+1;});
+          (mLU[dtMod]||[]).forEach(ck=>fbCamps.add(ck));
+          if(dtMake)(mLU[dtMake+dtMod]||[]).forEach(ck=>fbCamps.add(ck));
         }
+        fbCamps.forEach(ck=>{const mk=date+'|'+ck;nbM[mk]=(nbM[mk]||0)+1;});
       }
     }
     FB_LEADS=nb;FB_MODEL_LEADS=nbM;
@@ -2542,6 +2544,8 @@ setTimeout(()=>fetchFromSheets().catch(()=>{}),200);
 </script>
 
 </body></html>
+
+
 
 
 
