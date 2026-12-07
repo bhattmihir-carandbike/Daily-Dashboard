@@ -1,7 +1,10 @@
-﻿<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Digital Campaign Tracker</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
@@ -331,6 +334,8 @@ select:disabled{opacity:.45;cursor:default;}
 .grid-trig th[data-sort] .sort-ico,.grid-fail th[data-sort] .sort-ico{color:rgba(255,255,255,.5);opacity:1;}
 .grid-trig th[data-sort].th-sorted .sort-ico,.grid-fail th[data-sort].th-sorted .sort-ico{color:#fff;opacity:1;}
 </style>
+</head>
+<body>
 
 <div class="sticky-band"><header class="hdr">
   <div class="hdr-inner">
@@ -1417,7 +1422,9 @@ let selMonthFail='all',selOEMFail='all',selModelsFail=new Set();
 
 /* ─── THEME ─────────────────────────── */
 (function initTheme(){
-  document.documentElement.dataset.theme='light';
+  let saved=null;
+  try{saved=localStorage.getItem('dcTheme');}catch(e){/* storage unavailable (locked-down browser/profile) — fall back to light */}
+  document.documentElement.dataset.theme=saved==='dark'?'dark':'light';
 })();
 function getCLModelFromAdSet(adset){
   const p=(adset||'').replace(/^CNB\|\|ClassicLegends_/,'').replace(/^ClassicLegends_/,'');
@@ -1592,7 +1599,7 @@ async function fetchDailyTrigger(){
     DT_FETCH_ERROR=null;
   }catch(e){DT_FETCH_ERROR=e.message;console.warn('DailyTrigger:',e.message);}
 }
-async function fetchFromSheets(){
+async function fetchFromSheets(silent){
   const btn=document.getElementById('refreshBtn');
   btn.classList.add('spinning');
   const SHEET_URL='https://docs.google.com/spreadsheets/d/1KTfrFucSwkstyBJjWrO-gLaxP8yGvuhqADzuUjyc5EI/export?format=csv&gid=0';
@@ -1644,10 +1651,11 @@ async function fetchFromSheets(){
     _applyData(agg);
   }catch(err){
     console.warn('Sheets refresh:',err.message);
-    if(btn.classList.contains('spinning'))alert('Refresh failed: '+err.message);
+    if(!silent)alert('Refresh failed: '+err.message);
   }
   const dtBanner=document.getElementById('dtWarnBanner');
   if(dtBanner)dtBanner.style.display=DT_FETCH_ERROR?'':'none';
+  if(typeof _updateStickyOffsets==='function')_updateStickyOffsets();
   btn.classList.remove('spinning');
 }
 function loadExcelFile(input){
@@ -1692,17 +1700,9 @@ function toggleTheme(){
   const cur=document.documentElement.dataset.theme||'light';
   const next=cur==='dark'?'light':'dark';
   document.documentElement.dataset.theme=next;
-  localStorage.setItem('dcTheme',next);
-  updateThemeBtn();
+  try{localStorage.setItem('dcTheme',next);}catch(e){/* storage unavailable — theme just won't persist across reloads */}
+  syncThemeBtn();
 }
-function updateThemeBtn(){
-  const isDark=document.documentElement.dataset.theme==='dark';
-  const btn=document.getElementById('themeBtn');
-  document.getElementById('themeIcon').textContent=isDark?'☀️':'🌙';
-  btn.lastChild.nodeValue=isDark?' Light':' Dark';
-  btn.childNodes[1].textContent=isDark?' Light':' Dark';
-}
-/* Fix btn text node — set properly */
 function syncThemeBtn(){
   const isDark=document.documentElement.dataset.theme==='dark';
   document.getElementById('themeIcon').textContent=isDark?'☀️':'🌙';
@@ -1928,7 +1928,7 @@ function setOEM(oem){
   buildModelDrop();updateModelLabel();render();
 }
 function filterModel(camp,oem){if(selOEM!==oem)setOEM(oem);selModels.clear();selModels.add(camp);buildModelDrop();updateModelLabel();render();}
-function clearMonth(){selMonth='all';document.getElementById('monthSel').value='all';render();}
+function clearMonth(){selMonth='all';document.getElementById('monthSel').value='all';buildOemTabs();buildModelDrop();updateModelLabel();render();}
 function clearModel(){clearModels();}
 function setGroup(g){groupByDate=g;document.getElementById('btnDetail').classList.toggle('active',!g);document.getElementById('btnGroup').classList.toggle('active',g);render();}
 
@@ -2559,9 +2559,14 @@ function _updateStickyOffsets(){
   });
 }
 _updateStickyOffsets();
+let _stickyResizeTimer=null;
+window.addEventListener('resize',()=>{
+  clearTimeout(_stickyResizeTimer);
+  _stickyResizeTimer=setTimeout(_updateStickyOffsets,120);
+});
 
 /* Auto-refresh from Google Sheets on page load (works on GitHub Pages; silently skipped in artifact sandbox) */
-setTimeout(()=>fetchFromSheets().catch(()=>{}),200);
+setTimeout(()=>fetchFromSheets(true).catch(()=>{}),200);
 
 </script>
 
