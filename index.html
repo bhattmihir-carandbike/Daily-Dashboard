@@ -1596,9 +1596,8 @@ async function fetchFromSheets(){
   const btn=document.getElementById('refreshBtn');
   btn.classList.add('spinning');
   const SHEET_URL='https://docs.google.com/spreadsheets/d/1KTfrFucSwkstyBJjWrO-gLaxP8yGvuhqADzuUjyc5EI/export?format=csv&gid=0';
-  const dtPromise=fetchDailyTrigger();
   try{
-    const resp=await fetch(SHEET_URL);
+    const [resp]=await Promise.all([fetch(SHEET_URL),fetchDailyTrigger()]);
     if(!resp.ok)throw new Error('HTTP '+resp.status);
     const text=await resp.text();
     const rows=parseCSVText(text);
@@ -1647,7 +1646,6 @@ async function fetchFromSheets(){
     console.warn('Sheets refresh:',err.message);
     if(btn.classList.contains('spinning'))alert('Refresh failed: '+err.message);
   }
-  await dtPromise;
   const dtBanner=document.getElementById('dtWarnBanner');
   if(dtBanner)dtBanner.style.display=DT_FETCH_ERROR?'':'none';
   btn.classList.remove('spinning');
@@ -2568,6 +2566,7 @@ setTimeout(()=>fetchFromSheets().catch(()=>{}),200);
 </script>
 
 </body></html>
+
 
 
 
