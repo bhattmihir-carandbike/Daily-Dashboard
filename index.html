@@ -350,6 +350,9 @@ select:disabled{opacity:.45;cursor:default;}
     </div>
   </div>
 </header>
+<div id="dtWarnBanner" style="display:none;background:#f59e0b20;border-bottom:1px solid #f59e0b50;color:#b45309;font-size:12.5px;font-weight:600;padding:7px 20px;text-align:center;">
+  &#9888; Trigger/Failure data failed to load (large file) — showing previous data, which may be out of date. <a href="javascript:fetchFromSheets()" style="color:inherit;text-decoration:underline;">Retry refresh</a>.
+</div>
 <nav class="view-nav" id="viewNav">
   <button class="view-tab active" id="vtLeakage" onclick="switchView('leakage')">Leakage Analysis</button>
   <button class="view-tab" id="vtTrigger" onclick="switchView('trigger')">Trigger Analysis</button>
@@ -1406,6 +1409,7 @@ let sortCol='date',sortDir='asc',groupByDate=true,maxGcpl=100;
 let sortColTrig='date',sortDirTrig='asc';
 let sortColFail='date',sortDirFail='asc';
 let DT_GEN={},DT_TRIG={},DT_GEN_M={},DT_TRIG_M={};
+let DT_FETCH_ERROR=null;
 let DT_FAIL={},DT_DUPL={},DT_STATE={},DT_FAIL_M={},DT_DUPL_M={};
 let activeView='leakage';
 let selMonthTrig='all',selOEMTrig='all',selModelsTrig=new Set();
@@ -1471,11 +1475,26 @@ function _applyData(agg){
 }
 function parseCSVText(text){
   const rows=[];let row=[],field='',inQ=false;
-  for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];
-    if(inQ){if(c==='"'&&n==='"'){field+='"';i++;}else if(c==='"'){inQ=false;}else field+=c;}
-    else{if(c==='"')inQ=true;else if(c===','){row.push(field);field='';}
-    else if(c==='\n'){row.push(field);if(row.some(f=>f))rows.push(row);row=[];field='';}
-    else if(c!=='\r')field+=c;}}
+  const len=text.length;
+  let i=0,segStart=0;
+  const flush=end=>{if(end>segStart)field+=text.slice(segStart,end);};
+  while(i<len){
+    const c=text[i];
+    if(inQ){
+      if(c==='"'){
+        flush(i);
+        if(text[i+1]==='"'){field+='"';i+=2;segStart=i;continue;}
+        else{inQ=false;i++;segStart=i;continue;}
+      }else{i++;continue;}
+    }else{
+      if(c==='"'){flush(i);inQ=true;i++;segStart=i;continue;}
+      else if(c===','){flush(i);row.push(field);field='';i++;segStart=i;continue;}
+      else if(c==='\n'){flush(i);row.push(field);if(row.some(f=>f))rows.push(row);row=[];field='';i++;segStart=i;continue;}
+      else if(c==='\r'){flush(i);i++;segStart=i;continue;}
+      else{i++;continue;}
+    }
+  }
+  flush(i);
   if(field||row.length){row.push(field);if(row.some(f=>f))rows.push(row);}
   return rows;
 }
@@ -1490,10 +1509,10 @@ async function fetchDailyTrigger(){
       if(nk&&nk!==n){if(!mLU[nk])mLU[nk]=[];mLU[nk].push(ck);}
     });
     const resp=await fetch('https://docs.google.com/spreadsheets/d/1KTfrFucSwkstyBJjWrO-gLaxP8yGvuhqADzuUjyc5EI/export?format=csv&gid=2015909339');
-    if(!resp.ok)return;
+    if(!resp.ok){DT_FETCH_ERROR='HTTP '+resp.status;return;}
     const text=await resp.text();
     const rows=parseCSVText(text);
-    if(rows.length<2)return;
+    if(rows.length<2){DT_FETCH_ERROR='Empty sheet';return;}
     const hdr=rows[0].map(h=>h.trim().toLowerCase());
     const iPartner=hdr.findIndex(h=>h.includes('partner'));
     const iSource=hdr.findIndex(h=>h.includes('source'));
@@ -1502,7 +1521,7 @@ async function fetchDailyTrigger(){
     const iMake=hdr.findIndex(h=>h==='make'||(h.includes('make')&&!h.includes('remark')&&!h.includes('name')));
     const iStatus=hdr.findIndex(h=>h==='status'||h==='lead status'||h.includes('status'));
     const iState=hdr.findIndex(h=>h==='state');
-    if([iPartner,iSource,iPush].some(i=>i===-1)){console.warn('DailyTrigger: missing cols');return;}
+    if([iPartner,iSource,iPush].some(i=>i===-1)){DT_FETCH_ERROR='Missing columns';console.warn('DailyTrigger: missing cols');return;}
     const nb={},nbM={};
     const dtGen={},dtTrig={},dtGenM={},dtTrigM={};
     const dtFail={},dtDupl={},dtState={},dtFailM={},dtDuplM={};
@@ -1570,14 +1589,16 @@ async function fetchDailyTrigger(){
     buildOemTabsFail();buildModelDropFail();updateModelLabelFail();
     if(activeView==='failure')renderFailure();
     console.log('DailyTrigger: gen-partner:',Object.keys(dtGen).length,'trig-partner:',Object.keys(dtTrig).length);
-  }catch(e){console.warn('DailyTrigger:',e.message);}
+    DT_FETCH_ERROR=null;
+  }catch(e){DT_FETCH_ERROR=e.message;console.warn('DailyTrigger:',e.message);}
 }
 async function fetchFromSheets(){
   const btn=document.getElementById('refreshBtn');
   btn.classList.add('spinning');
   const SHEET_URL='https://docs.google.com/spreadsheets/d/1KTfrFucSwkstyBJjWrO-gLaxP8yGvuhqADzuUjyc5EI/export?format=csv&gid=0';
+  const dtPromise=fetchDailyTrigger();
   try{
-    const [resp]=await Promise.all([fetch(SHEET_URL),fetchDailyTrigger()]);
+    const resp=await fetch(SHEET_URL);
     if(!resp.ok)throw new Error('HTTP '+resp.status);
     const text=await resp.text();
     const rows=parseCSVText(text);
@@ -1626,6 +1647,9 @@ async function fetchFromSheets(){
     console.warn('Sheets refresh:',err.message);
     if(btn.classList.contains('spinning'))alert('Refresh failed: '+err.message);
   }
+  await dtPromise;
+  const dtBanner=document.getElementById('dtWarnBanner');
+  if(dtBanner)dtBanner.style.display=DT_FETCH_ERROR?'':'none';
   btn.classList.remove('spinning');
 }
 function loadExcelFile(input){
@@ -2544,6 +2568,7 @@ setTimeout(()=>fetchFromSheets().catch(()=>{}),200);
 </script>
 
 </body></html>
+
 
 
 
