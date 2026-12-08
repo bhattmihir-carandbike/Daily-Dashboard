@@ -1374,6 +1374,7 @@ const OEM_MAP = {
   "Revolt RV1":      {oem:"Revolt Bikes",     model:"RV1",           hex:"#f43f5e"},
   "Revolt RVX":      {oem:"Revolt Bikes",     model:"RVX",           hex:"#be123c"},
   "Revolt RV BlazeX":{oem:"Revolt Bikes",     model:"RV BlazeX",     hex:"#fb7185"},
+  "River Indie":     {oem:"River Mobility",   model:"Indie",         hex:"#65a30d"},
 };
 
 const OEM_COLORS = {
@@ -1388,10 +1389,11 @@ const OEM_COLORS = {
   "Policy Bazzar":   {hex:"#16a34a", bg:"rgba(22,163,74,.12)"},
   "BGauss":          {hex:"#0891b2", bg:"rgba(8,145,178,.12)"},
   "Revolt Bikes":    {hex:"#e11d48", bg:"rgba(225,29,72,.1)"},
+  "River Mobility":  {hex:"#65a30d", bg:"rgba(101,163,13,.12)"},
 };
 
-const PARTNER_TO_OEM_GROUP={'Spinny':'Spinny','Spinny Sell Car':'Spinny','Cars24':'Cars24','Cars24 (Sell Car)':'Cars24','Honda Bikes':'Honda Bikes','Honda Cars':'Honda Cars','Policy Bazzar':'Policy Bazzar','Classic Legends':'Classic Legends','JLR':'JLR','Mahindra':'Mahindra','Simple Energy':'Simple Energy','BGauss Bikes':'BGauss','Revolt Bikes':'Revolt Bikes'};
-const OEM_TO_DT_PARTNERS={'Spinny':['Spinny','Spinny Sell Car'],'Cars24':['Cars24','Cars24 (Sell Car)'],'Honda Bikes':['Honda Bikes'],'Honda Cars':['Honda Cars'],'Policy Bazzar':['Policy Bazzar'],'Classic Legends':['Classic Legends'],'JLR':['JLR'],'Mahindra':['Mahindra'],'Simple Energy':['Simple Energy'],'BGauss':['BGauss Bikes'],'Revolt Bikes':['Revolt Bikes']};
+const PARTNER_TO_OEM_GROUP={'Spinny':'Spinny','Spinny Sell Car':'Spinny','Cars24':'Cars24','Cars24 (Sell Car)':'Cars24','Honda Bikes':'Honda Bikes','Honda Cars':'Honda Cars','Policy Bazzar':'Policy Bazzar','Classic Legends':'Classic Legends','JLR':'JLR','Mahindra':'Mahindra','Simple Energy':'Simple Energy','BGauss Bikes':'BGauss','Revolt Bikes':'Revolt Bikes','River Mobility':'River Mobility'};
+const OEM_TO_DT_PARTNERS={'Spinny':['Spinny','Spinny Sell Car'],'Cars24':['Cars24','Cars24 (Sell Car)'],'Honda Bikes':['Honda Bikes'],'Honda Cars':['Honda Cars'],'Policy Bazzar':['Policy Bazzar'],'Classic Legends':['Classic Legends'],'JLR':['JLR'],'Mahindra':['Mahindra'],'Simple Energy':['Simple Energy'],'BGauss':['BGauss Bikes'],'Revolt Bikes':['Revolt Bikes'],'River Mobility':['River Mobility']};
 const DT_PARTNER_TO_CAMP={'Spinny':'Spinny Used Car','Spinny Sell Car':'Spinny Sell Car','Cars24':'Cars24','Cars24 (Sell Car)':'Cars24 Sell Car'};
 const MONTHS_SHORT=["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -1645,6 +1647,7 @@ async function fetchFromSheets(silent){
         const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;
       } else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';}
       else if(/revolt/i.test(adset)||/revolt/i.test(campFor)){const rv=getRevoltModelFromAdSet(adset);if(!rv)continue;campKey=rv;}
+      else if(/river_indie/i.test(adset)||/^river/i.test(campFor)){campKey='River Indie';}
       if(!campKey||campKey==='Other')continue;
       const k=date+'|'+campKey;
       if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else agg[k]=[leads,spend];
@@ -1687,6 +1690,7 @@ function loadExcelFile(input){
         else if(/bgauss/i.test(adset)){const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;}
         else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';}
         else if(/revolt/i.test(adset)||/revolt/i.test(campFor)){const rv=getRevoltModelFromAdSet(adset);if(!rv)continue;campKey=rv;}
+        else if(/river_indie/i.test(adset)||/^river/i.test(campFor)){campKey='River Indie';}
         if(!campKey||campKey==='Other')continue;
         const k=date+'|'+campKey;
         if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else{agg[k]=[leads,spend];}
