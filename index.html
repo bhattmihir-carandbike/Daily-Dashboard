@@ -356,6 +356,9 @@ select:disabled{opacity:.45;cursor:default;}
     </div>
   </div>
 </header>
+<div id="initLoadBanner" style="background:#3b82f620;border-bottom:1px solid #3b82f650;color:#1d4ed8;font-size:12.5px;font-weight:600;padding:7px 20px;text-align:center;">
+  &#8987; Loading the latest figures from Google Sheets — the numbers below are from the last saved snapshot until this finishes.
+</div>
 <div id="dtWarnBanner" style="display:none;background:#f59e0b20;border-bottom:1px solid #f59e0b50;color:#b45309;font-size:12.5px;font-weight:600;padding:7px 20px;text-align:center;">
   &#9888; Trigger/Failure data failed to load (large file) — showing previous data, which may be out of date. <a href="javascript:fetchFromSheets()" style="color:inherit;text-decoration:underline;">Retry refresh</a>.
 </div>
@@ -1653,9 +1656,13 @@ async function fetchFromSheets(silent){
       if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else agg[k]=[leads,spend];
     }
     _applyData(agg);
+    const initBanner=document.getElementById('initLoadBanner');
+    if(initBanner)initBanner.remove();
   }catch(err){
     console.warn('Sheets refresh:',err.message);
     if(!silent)alert('Refresh failed: '+err.message);
+    const initBanner=document.getElementById('initLoadBanner');
+    if(initBanner)initBanner.innerHTML='&#9888; Could not reach Google Sheets — showing the last saved snapshot. <a href="javascript:fetchFromSheets()" style="color:inherit;text-decoration:underline;">Retry</a>.';
   }
   const dtBanner=document.getElementById('dtWarnBanner');
   if(dtBanner)dtBanner.style.display=DT_FETCH_ERROR?'':'none';
