@@ -338,6 +338,12 @@ select:disabled{opacity:.45;cursor:default;}
 </head>
 <body>
 
+<div id="initLoadScreen" style="position:fixed;inset:0;z-index:9999;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;">
+  <span style="width:30px;height:30px;border:3px solid #3b82f630;border-top-color:#3b82f6;border-radius:50%;display:inline-block;animation:spin .8s linear infinite;"></span>
+  <div id="initLoadMsg" style="font-size:14.5px;font-weight:700;color:#1d4ed8;max-width:420px;">Loading the latest figures from Google Sheets&hellip;</div>
+  <div id="initLoadSub" style="font-size:12.5px;color:#64748b;max-width:420px;">This dashboard only shows figures once they have actually loaded — nothing stale is shown in the meantime.</div>
+</div>
+
 <div class="sticky-band"><header class="hdr">
   <div class="hdr-inner">
     <div class="hdr-brand">
@@ -350,14 +356,14 @@ select:disabled{opacity:.45;cursor:default;}
     <div class="hdr-meta">
       <span class="hdr-chip">G-CPL = Spends ÷ Leads</span>
       <span class="hdr-chip" id="hdrRange">All time</span>
+      <span class="hdr-chip" id="hdrLastUpdated" style="display:none;"></span>
       <input type="file" id="xlsxInput" accept=".xlsx" style="display:none" onchange="loadExcelFile(this)">
       <button class="refresh-btn" id="refreshBtn" onclick="fetchFromSheets()"><span class="refresh-icon">↻</span> Refresh</button>
       <button class="theme-btn" id="themeBtn" onclick="toggleTheme()"><span class="theme-btn-icon" id="themeIcon">🌙</span> Dark</button>
     </div>
   </div>
 </header>
-<div id="initLoadBanner" style="background:#3b82f620;border-bottom:1px solid #3b82f650;color:#1d4ed8;font-size:12.5px;font-weight:600;padding:7px 20px;text-align:center;">
-  &#8987; Loading the latest figures from Google Sheets — the numbers below are from the last saved snapshot until this finishes.
+<div id="refreshErrBanner" style="display:none;background:#f59e0b20;border-bottom:1px solid #f59e0b50;color:#b45309;font-size:12.5px;font-weight:600;padding:7px 20px;text-align:center;">
 </div>
 <div id="dtWarnBanner" style="display:none;background:#f59e0b20;border-bottom:1px solid #f59e0b50;color:#b45309;font-size:12.5px;font-weight:600;padding:7px 20px;text-align:center;">
   &#9888; Trigger/Failure data failed to load (large file) — showing previous data, which may be out of date. <a href="javascript:fetchFromSheets()" style="color:inherit;text-decoration:underline;">Retry refresh</a>.
@@ -1406,6 +1412,67 @@ Object.entries(OEM_MAP).forEach(([c,i])=>{if(!OEM_TO_CAMPS[i.oem])OEM_TO_CAMPS[i
 const OEM_ORDER=[];
 RAW.forEach(r=>{const o=(OEM_MAP[r[1]]||{}).oem;if(o&&!OEM_ORDER.includes(o))OEM_ORDER.push(o);});
 
+/* ─── Dynamic account/OEM discovery ───────────────────────────────
+   OEM_MAP / OEM_COLORS / PARTNER_TO_OEM_GROUP / OEM_TO_DT_PARTNERS above are
+   a SEED of already-known accounts, kept only so their established display
+   name, grouping and color never change. They are NOT a whitelist: any
+   "Campaign For" value (Paid Generation sheet) or "Partner Name" value
+   (Daily Trigger sheet) that isn't already known gets auto-registered the
+   first time a refresh encounters it, via registerCampaign()/registerPartner()
+   below — so a brand new account shows up with no code change required. */
+function hslToHex(h,s,l){
+  s/=100;l/=100;
+  const k=n=>(n+h/30)%12;
+  const a=s*Math.min(l,1-l);
+  const f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));
+  const toHex=x=>Math.round(255*x).toString(16).padStart(2,'0');
+  return '#'+toHex(f(0))+toHex(f(8))+toHex(f(4));
+}
+function hashHex(str){
+  let h=0;for(let i=0;i<str.length;i++){h=(h*31+str.charCodeAt(i))|0;}
+  return hslToHex(Math.abs(h)%360,62,46);
+}
+function hexToRgba(hex,alpha){
+  const n=parseInt(hex.slice(1),16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`;
+}
+function ensureOemColor(oem){
+  if(!OEM_COLORS[oem]){const hex=hashHex(oem);OEM_COLORS[oem]={hex,bg:hexToRgba(hex,.12)};}
+  return OEM_COLORS[oem];
+}
+/* Case/whitespace-insensitive indexes so "River Mobility" and "river  mobility"
+   (a typo or a re-typed sheet value) resolve to the SAME account instead of
+   silently creating a lookalike duplicate. The first-seen spelling is kept as
+   the display name. */
+function normKey(s){return(s||'').trim().toLowerCase().replace(/\s+/g,' ');}
+const _campKeyByNorm={};Object.keys(OEM_MAP).forEach(k=>_campKeyByNorm[normKey(k)]=k);
+const _oemByNorm={};Object.values(OEM_MAP).forEach(i=>_oemByNorm[normKey(i.oem)]=i.oem);
+Object.values(PARTNER_TO_OEM_GROUP).forEach(o=>{if(!_oemByNorm[normKey(o)])_oemByNorm[normKey(o)]=o;});
+const _partnerByNorm={};Object.keys(PARTNER_TO_OEM_GROUP).forEach(p=>_partnerByNorm[normKey(p)]=p);
+function registerCampaign(campKey,oem,model){
+  const nk=normKey(campKey);
+  if(_campKeyByNorm[nk])return;
+  const resolvedOem=_oemByNorm[normKey(oem)]||oem;
+  const hex=ensureOemColor(resolvedOem).hex;
+  OEM_MAP[campKey]={oem:resolvedOem,model,hex};
+  _campKeyByNorm[nk]=campKey;
+  if(!_oemByNorm[normKey(resolvedOem)])_oemByNorm[normKey(resolvedOem)]=resolvedOem;
+  if(!OEM_TO_CAMPS[resolvedOem])OEM_TO_CAMPS[resolvedOem]=[];
+  OEM_TO_CAMPS[resolvedOem].push(campKey);
+}
+function registerPartner(partner){
+  const np=normKey(partner);
+  if(_partnerByNorm[np])return PARTNER_TO_OEM_GROUP[_partnerByNorm[np]];
+  const resolvedOem=_oemByNorm[np]||partner;
+  PARTNER_TO_OEM_GROUP[partner]=resolvedOem;
+  if(!OEM_TO_DT_PARTNERS[resolvedOem])OEM_TO_DT_PARTNERS[resolvedOem]=[];
+  OEM_TO_DT_PARTNERS[resolvedOem].push(partner);
+  _partnerByNorm[np]=partner;
+  if(!_oemByNorm[normKey(resolvedOem)])_oemByNorm[normKey(resolvedOem)]=resolvedOem;
+  ensureOemColor(resolvedOem);
+  return resolvedOem;
+}
+
 const fI  =n=>n.toLocaleString('en-IN');
 const fMon=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fCPL=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1415,6 +1482,39 @@ const _latestDate=RAW.reduce((mx,r)=>r[0]>mx?r[0]:mx,'');
 const _latestMonth=_latestDate.slice(0,7);
 let selMonth=_latestMonth||'all',selOEM='all';
 let selModels=new Set(); // empty = all models
+/* ─── Load-state tracking (Issue 1) ───────────────────────────────
+   _everLoadedLive is false until a real Sheets/Excel load has actually
+   succeeded. Until then #initLoadScreen stays up and the dashboard
+   (including the hardcoded historical RAW seed below) is never shown —
+   so a user never mistakes old baked-in figures for current ones. Once
+   true, a later refresh failure keeps showing the last successfully
+   loaded data, clearly labeled via #refreshErrBanner + the "Last updated"
+   chip, instead of silently reverting to anything stale. */
+let _everLoadedLive=false,_lastSuccessTime=null,_refreshInFlight=false;
+function _fmtTime(d){return d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+function _markLoadSuccess(){
+  _everLoadedLive=true;_lastSuccessTime=new Date();
+  const scr=document.getElementById('initLoadScreen');if(scr)scr.remove();
+  const eb=document.getElementById('refreshErrBanner');if(eb)eb.style.display='none';
+  const chip=document.getElementById('hdrLastUpdated');
+  if(chip){chip.style.display='';chip.textContent='Updated '+_fmtTime(_lastSuccessTime);}
+}
+function _markLoadFailure(msg){
+  if(!_everLoadedLive){
+    const scr=document.getElementById('initLoadScreen');
+    if(scr){
+      scr.querySelector('span').style.display='none';
+      const m=document.getElementById('initLoadMsg');if(m)m.innerHTML='&#9888; Could not load data from Google Sheets.';
+      const s=document.getElementById('initLoadSub');if(s)s.innerHTML=(msg?msg+'<br>':'')+'<a href="javascript:fetchFromSheets()" style="color:#1d4ed8;font-weight:600;text-decoration:underline;">Retry</a>';
+    }
+  }else{
+    const eb=document.getElementById('refreshErrBanner');
+    if(eb){
+      eb.style.display='';
+      eb.innerHTML='&#9888; Refresh failed — showing data from the last successful load ('+_fmtTime(_lastSuccessTime)+'). '+(msg?msg+'. ':'')+'<a href="javascript:fetchFromSheets()" style="color:inherit;text-decoration:underline;">Retry</a>.';
+    }
+  }
+}
 let FB_LEADS={};let FB_MODEL_LEADS={};
 let sortCol='date',sortDir='asc',groupByDate=true,maxGcpl=100;
 let sortColTrig='date',sortDirTrig='asc';
@@ -1511,6 +1611,14 @@ function parseCSVText(text){
   if(field||row.length){row.push(field);if(row.some(f=>f))rows.push(row);}
   return rows;
 }
+function fetchWithTimeout(url,ms){
+  const ctrl=new AbortController();
+  const t=setTimeout(()=>ctrl.abort(),ms);
+  return fetch(url,{signal:ctrl.signal}).catch(e=>{
+    if(e.name==='AbortError')throw new Error('Timed out after '+Math.round(ms/1000)+'s — Google Sheets took too long to respond');
+    throw e;
+  }).finally(()=>clearTimeout(t));
+}
 function parseDTDate(s){const m={Jan:'01',Feb:'02',Mar:'03',Apr:'04',May:'05',Jun:'06',Jul:'07',Aug:'08',Sep:'09',Oct:'10',Nov:'11',Dec:'12'};const p=s.split('-');if(p.length!==3)return null;const mo=m[p[1]];if(!mo)return null;const y=p[2].length===2?'20'+p[2]:p[2];return`${y}-${mo}-${p[0].padStart(2,'0')}`;}
 async function fetchDailyTrigger(){
   try{
@@ -1521,7 +1629,7 @@ async function fetchDailyTrigger(){
       const nk=ck.toLowerCase().replace(/[\s'' \-\(\)]/g,'');
       if(nk&&nk!==n){if(!mLU[nk])mLU[nk]=[];mLU[nk].push(ck);}
     });
-    const resp=await fetch('https://docs.google.com/spreadsheets/d/1KTfrFucSwkstyBJjWrO-gLaxP8yGvuhqADzuUjyc5EI/export?format=csv&gid=2015909339');
+    const resp=await fetchWithTimeout('https://docs.google.com/spreadsheets/d/1KTfrFucSwkstyBJjWrO-gLaxP8yGvuhqADzuUjyc5EI/export?format=csv&gid=2015909339',45000);
     if(!resp.ok){DT_FETCH_ERROR='HTTP '+resp.status;return;}
     const text=await resp.text();
     const rows=parseCSVText(text);
@@ -1542,7 +1650,8 @@ async function fetchDailyTrigger(){
       const row=rows[i];
       const src=(row[iSource]||'').trim();
       const partner=(row[iPartner]||'').trim();
-      if(!PARTNER_TO_OEM_GROUP[partner])continue;
+      if(!partner)continue;
+      registerPartner(partner);
       const date=parseDTDate((row[iPush]||'').trim());
       if(!date)continue;
       const srcL=src.toLowerCase();
@@ -1568,10 +1677,18 @@ async function fetchDailyTrigger(){
       const ck2=DT_PARTNER_TO_CAMP[partner];
       if(ck2)campKeys.add(ck2);
       if(iModel!==-1){
-        const dtMod=(row[iModel]||'').trim().toLowerCase().replace(/[\s'' \-\(\)]/g,'');
-        const dtMake=iMake!==-1?(row[iMake]||'').trim().toLowerCase().replace(/[\s'' \-\(\)]/g,''):'';
+        const modelRaw=(row[iModel]||'').trim();
+        const makeRaw=iMake!==-1?(row[iMake]||'').trim():'';
+        const dtMod=modelRaw.toLowerCase().replace(/[\s'' \-\(\)]/g,'');
+        const dtMake=makeRaw.toLowerCase().replace(/[\s'' \-\(\)]/g,'');
+        const before=campKeys.size;
         (mLU[dtMod]||[]).forEach(ck=>campKeys.add(ck));
         if(dtMake)(mLU[dtMake+dtMod]||[]).forEach(ck=>campKeys.add(ck));
+        if(campKeys.size===before&&modelRaw){
+          const synthKey=(makeRaw?makeRaw+' ':'')+modelRaw;
+          registerCampaign(synthKey,PARTNER_TO_OEM_GROUP[partner],modelRaw);
+          campKeys.add(synthKey);
+        }
       }
       campKeys.forEach(ck=>{
         const mk=date+'|'+ck;
@@ -1586,10 +1703,14 @@ async function fetchDailyTrigger(){
         const fbCamps=new Set();
         if(ck2)fbCamps.add(ck2);
         if(iModel!==-1){
-          const dtMod=(row[iModel]||'').trim().toLowerCase().replace(/[\s'' \-\(\)]/g,'');
-          const dtMake=iMake!==-1?(row[iMake]||'').trim().toLowerCase().replace(/[\s'' \-\(\)]/g,''):'';
+          const modelRaw=(row[iModel]||'').trim();
+          const makeRaw=iMake!==-1?(row[iMake]||'').trim():'';
+          const dtMod=modelRaw.toLowerCase().replace(/[\s'' \-\(\)]/g,'');
+          const dtMake=makeRaw.toLowerCase().replace(/[\s'' \-\(\)]/g,'');
+          const before=fbCamps.size;
           (mLU[dtMod]||[]).forEach(ck=>fbCamps.add(ck));
           if(dtMake)(mLU[dtMake+dtMod]||[]).forEach(ck=>fbCamps.add(ck));
+          if(fbCamps.size===before&&modelRaw)fbCamps.add((makeRaw?makeRaw+' ':'')+modelRaw);
         }
         fbCamps.forEach(ck=>{const mk=date+'|'+ck;nbM[mk]=(nbM[mk]||0)+1;});
       }
@@ -1606,11 +1727,13 @@ async function fetchDailyTrigger(){
   }catch(e){DT_FETCH_ERROR=e.message;console.warn('DailyTrigger:',e.message);}
 }
 async function fetchFromSheets(silent){
+  if(_refreshInFlight)return; // Issue 2: never run two refreshes at once
+  _refreshInFlight=true;
   const btn=document.getElementById('refreshBtn');
   btn.classList.add('spinning');
   const SHEET_URL='https://docs.google.com/spreadsheets/d/1KTfrFucSwkstyBJjWrO-gLaxP8yGvuhqADzuUjyc5EI/export?format=csv&gid=0';
   try{
-    const [resp]=await Promise.all([fetch(SHEET_URL),fetchDailyTrigger()]);
+    const [resp]=await Promise.all([fetchWithTimeout(SHEET_URL,45000),fetchDailyTrigger()]);
     if(!resp.ok)throw new Error('HTTP '+resp.status);
     const text=await resp.text();
     const rows=parseCSVText(text);
@@ -1638,36 +1761,37 @@ async function fetchFromSheets(silent){
       else if(/^\d{4}-\d{2}-\d{2}$/.test(rawDate))date=rawDate;
       else if(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(rawDate)){const p=rawDate.split('/');date=`${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`;}
       else continue;
-      let campKey=campFor;
+      let campKey=campFor,branchOem=null;
       if(campFor==='Classic Legends 2W'){
         const cl=getCLModelFromAdSet(adset);
         if(!cl||cl==='CL Jawa AllStars')continue;
-        campKey=cl;
+        campKey=cl;branchOem='Classic Legends';
       } else if(/bgauss/i.test(campFor)){
+        branchOem='BGauss';
         if(OEM_MAP[campFor]){campKey=campFor;}
         else{const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;}
       } else if(/bgauss/i.test(adset)){
-        const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;
-      } else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';}
-      else if(/revolt/i.test(adset)||/revolt/i.test(campFor)){const rv=getRevoltModelFromAdSet(adset);if(!rv)continue;campKey=rv;}
-      else if(/river_indie/i.test(adset)||/^river/i.test(campFor)){campKey='River Indie';}
+        const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;branchOem='BGauss';
+      } else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';branchOem='Honda Cars';}
+      else if(/revolt/i.test(adset)||/revolt/i.test(campFor)){const rv=getRevoltModelFromAdSet(adset);if(!rv)continue;campKey=rv;branchOem='Revolt Bikes';}
+      else if(/river_indie/i.test(adset)||/^river/i.test(campFor)){campKey='River Indie';branchOem='River Mobility';}
       if(!campKey||campKey==='Other')continue;
+      registerCampaign(campKey,branchOem||campKey,campKey);
       const k=date+'|'+campKey;
       if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else agg[k]=[leads,spend];
     }
     _applyData(agg);
-    const initBanner=document.getElementById('initLoadBanner');
-    if(initBanner)initBanner.remove();
+    _markLoadSuccess();
   }catch(err){
     console.warn('Sheets refresh:',err.message);
     if(!silent)alert('Refresh failed: '+err.message);
-    const initBanner=document.getElementById('initLoadBanner');
-    if(initBanner)initBanner.innerHTML='&#9888; Could not reach Google Sheets — showing the last saved snapshot. <a href="javascript:fetchFromSheets()" style="color:inherit;text-decoration:underline;">Retry</a>.';
+    _markLoadFailure(err.message);
   }
   const dtBanner=document.getElementById('dtWarnBanner');
   if(dtBanner)dtBanner.style.display=DT_FETCH_ERROR?'':'none';
   if(typeof _updateStickyOffsets==='function')_updateStickyOffsets();
   btn.classList.remove('spinning');
+  _refreshInFlight=false;
 }
 function loadExcelFile(input){
   const file=input.files[0];if(!file)return;
@@ -1691,18 +1815,20 @@ function loadExcelFile(input){
         if(typeof dayVal==='number'){const d=new Date(Math.round((dayVal-25569)*86400*1000));date=d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');}
         else{date=String(dayVal).slice(0,10);}
         if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
-        let campKey=campFor;
-        if(campFor==='Classic Legends 2W'){const cl=getCLModelFromAdSet(adset);if(cl)campKey=cl;else continue;}
-        else if(/bgauss/i.test(campFor)){if(OEM_MAP[campFor]){campKey=campFor;}else{const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;}}
-        else if(/bgauss/i.test(adset)){const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;}
-        else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';}
-        else if(/revolt/i.test(adset)||/revolt/i.test(campFor)){const rv=getRevoltModelFromAdSet(adset);if(!rv)continue;campKey=rv;}
-        else if(/river_indie/i.test(adset)||/^river/i.test(campFor)){campKey='River Indie';}
+        let campKey=campFor,branchOem=null;
+        if(campFor==='Classic Legends 2W'){const cl=getCLModelFromAdSet(adset);if(cl){campKey=cl;branchOem='Classic Legends';}else continue;}
+        else if(/bgauss/i.test(campFor)){branchOem='BGauss';if(OEM_MAP[campFor]){campKey=campFor;}else{const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;}}
+        else if(/bgauss/i.test(adset)){const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;branchOem='BGauss';}
+        else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';branchOem='Honda Cars';}
+        else if(/revolt/i.test(adset)||/revolt/i.test(campFor)){const rv=getRevoltModelFromAdSet(adset);if(!rv)continue;campKey=rv;branchOem='Revolt Bikes';}
+        else if(/river_indie/i.test(adset)||/^river/i.test(campFor)){campKey='River Indie';branchOem='River Mobility';}
         if(!campKey||campKey==='Other')continue;
+        registerCampaign(campKey,branchOem||campKey,campKey);
         const k=date+'|'+campKey;
         if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else{agg[k]=[leads,spend];}
       }
       _applyData(agg);
+      _markLoadSuccess();
     }catch(err){alert('Error: '+err.message);}
     btn.classList.remove('spinning');input.value='';
   };
