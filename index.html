@@ -1786,15 +1786,21 @@ async function fetchFromSheets(silent){
       else if(/revolt/i.test(adset)||/revolt/i.test(campFor)){const rv=getRevoltModelFromAdSet(adset);if(!rv)continue;campKey=rv;branchOem='Revolt Bikes';}
       else if(/river_indie/i.test(adset)||/^river/i.test(campFor)){campKey='River Indie';branchOem='River Mobility';}
       if(!campKey||campKey==='Other')continue;
-      /* A decoded campKey can collide, in plain text, with a campKey the Daily Trigger
-         sheet already synthesized for a DIFFERENT partner that happens to sell/insure the
-         same real-world model (e.g. Policy Bazzar leads mentioning a "Honda Alpha").
-         Disambiguate before registering so this OEM's own spend is never credited to
-         that other partner's tab. */
-      const campOem=branchOem||campKey;
-      const campCollide=_campKeyByNorm[normKey(campKey)];
-      if(campCollide&&OEM_MAP[campCollide]&&OEM_MAP[campCollide].oem!==campOem)campKey=campOem+' '+campKey;
-      registerCampaign(campKey,campOem,campKey);
+      if(branchOem){
+        /* Only a campKey that one of the named decode rules above just picked (branchOem
+           set) can collide, in plain text, with a campKey the Daily Trigger sheet already
+           synthesized for a DIFFERENT partner that happens to sell/insure the same
+           real-world model (e.g. Policy Bazzar leads mentioning a "Honda Alpha").
+           Disambiguate before registering so this OEM's own spend is never credited to
+           that other partner's tab. A plain campFor value that already matches an existing
+           campaign (branchOem left null, self-grouped) is not a collision — it's the same
+           campaign — so it must skip this check or it would garble its own key. */
+        const campCollide=_campKeyByNorm[normKey(campKey)];
+        if(campCollide&&OEM_MAP[campCollide]&&OEM_MAP[campCollide].oem!==branchOem)campKey=branchOem+' '+campKey;
+        registerCampaign(campKey,branchOem,campKey);
+      }else{
+        registerCampaign(campKey,campKey,campKey);
+      }
       const k=date+'|'+campKey;
       if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else agg[k]=[leads,spend];
     }
@@ -1842,10 +1848,13 @@ function loadExcelFile(input){
         else if(/revolt/i.test(adset)||/revolt/i.test(campFor)){const rv=getRevoltModelFromAdSet(adset);if(!rv)continue;campKey=rv;branchOem='Revolt Bikes';}
         else if(/river_indie/i.test(adset)||/^river/i.test(campFor)){campKey='River Indie';branchOem='River Mobility';}
         if(!campKey||campKey==='Other')continue;
-        const campOem=branchOem||campKey;
-        const campCollide=_campKeyByNorm[normKey(campKey)];
-        if(campCollide&&OEM_MAP[campCollide]&&OEM_MAP[campCollide].oem!==campOem)campKey=campOem+' '+campKey;
-        registerCampaign(campKey,campOem,campKey);
+        if(branchOem){
+          const campCollide=_campKeyByNorm[normKey(campKey)];
+          if(campCollide&&OEM_MAP[campCollide]&&OEM_MAP[campCollide].oem!==branchOem)campKey=branchOem+' '+campKey;
+          registerCampaign(campKey,branchOem,campKey);
+        }else{
+          registerCampaign(campKey,campKey,campKey);
+        }
         const k=date+'|'+campKey;
         if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else{agg[k]=[leads,spend];}
       }
