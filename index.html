@@ -1780,11 +1780,20 @@ async function fetchFromSheets(silent){
         else{const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;}
       } else if(/bgauss/i.test(adset)){
         const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;branchOem='BGauss';
-      } else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';branchOem='Honda Cars';}
+      } else if(/honda.?alpha/i.test(adset)){campKey='Honda Alpha';branchOem='Honda Cars';}
+      else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';branchOem='Honda Cars';}
       else if(/revolt/i.test(adset)||/revolt/i.test(campFor)){const rv=getRevoltModelFromAdSet(adset);if(!rv)continue;campKey=rv;branchOem='Revolt Bikes';}
       else if(/river_indie/i.test(adset)||/^river/i.test(campFor)){campKey='River Indie';branchOem='River Mobility';}
       if(!campKey||campKey==='Other')continue;
-      registerCampaign(campKey,branchOem||campKey,campKey);
+      /* A decoded campKey can collide, in plain text, with a campKey the Daily Trigger
+         sheet already synthesized for a DIFFERENT partner that happens to sell/insure the
+         same real-world model (e.g. Policy Bazzar leads mentioning a "Honda Alpha").
+         Disambiguate before registering so this OEM's own spend is never credited to
+         that other partner's tab. */
+      const campOem=branchOem||campKey;
+      const campCollide=_campKeyByNorm[normKey(campKey)];
+      if(campCollide&&OEM_MAP[campCollide]&&OEM_MAP[campCollide].oem!==campOem)campKey=campOem+' '+campKey;
+      registerCampaign(campKey,campOem,campKey);
       const k=date+'|'+campKey;
       if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else agg[k]=[leads,spend];
     }
@@ -1827,11 +1836,15 @@ function loadExcelFile(input){
         if(campFor==='Classic Legends 2W'){const cl=getCLModelFromAdSet(adset);if(cl){campKey=cl;branchOem='Classic Legends';}else continue;}
         else if(/bgauss/i.test(campFor)){branchOem='BGauss';if(OEM_MAP[campFor]){campKey=campFor;}else{const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;}}
         else if(/bgauss/i.test(adset)){const bg=getBGaussModelFromAdSet(adset);if(!bg)continue;campKey=bg;branchOem='BGauss';}
+        else if(/honda.?alpha/i.test(adset)){campKey='Honda Alpha';branchOem='Honda Cars';}
         else if(/honda.?car/i.test(adset)||/honda.?car/i.test(campFor)){campKey='Honda Elevate';branchOem='Honda Cars';}
         else if(/revolt/i.test(adset)||/revolt/i.test(campFor)){const rv=getRevoltModelFromAdSet(adset);if(!rv)continue;campKey=rv;branchOem='Revolt Bikes';}
         else if(/river_indie/i.test(adset)||/^river/i.test(campFor)){campKey='River Indie';branchOem='River Mobility';}
         if(!campKey||campKey==='Other')continue;
-        registerCampaign(campKey,branchOem||campKey,campKey);
+        const campOem=branchOem||campKey;
+        const campCollide=_campKeyByNorm[normKey(campKey)];
+        if(campCollide&&OEM_MAP[campCollide]&&OEM_MAP[campCollide].oem!==campOem)campKey=campOem+' '+campKey;
+        registerCampaign(campKey,campOem,campKey);
         const k=date+'|'+campKey;
         if(agg[k]){agg[k][0]+=leads;agg[k][1]+=spend;}else{agg[k]=[leads,spend];}
       }
