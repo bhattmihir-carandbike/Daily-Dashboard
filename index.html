@@ -1622,12 +1622,22 @@ function fetchWithTimeout(url,ms){
 function parseDTDate(s){const m={Jan:'01',Feb:'02',Mar:'03',Apr:'04',May:'05',Jun:'06',Jul:'07',Aug:'08',Sep:'09',Oct:'10',Nov:'11',Dec:'12'};const p=s.split('-');if(p.length!==3)return null;const mo=m[p[1]];if(!mo)return null;const y=p[2].length===2?'20'+p[2]:p[2];return`${y}-${mo}-${p[0].padStart(2,'0')}`;}
 async function fetchDailyTrigger(){
   try{
+    /* mLU is scoped per-OEM (mLU[oem][normalizedModelOrKey] = [campKeys]), never global.
+       Multiple unrelated partners (Cars24, Spinny, Policy Bazzar, an OEM's own direct
+       campaigns...) can report leads for the exact same real-world Make+Model — e.g. both
+       "Honda Cars" and "Policy Bazzar" (a cross-sell insurance partner) have Make=Honda,
+       Model=Alpha rows. A global lookup would silently credit one partner's leads to
+       whichever other OEM happens to have a model of the same name. Scoping by the row's
+       own resolved OEM makes that impossible: a row can only match a campKey that already
+       belongs to its own partner group. */
     const mLU={};
     Object.entries(OEM_MAP).forEach(([ck,info])=>{
+      const oem=info.oem;
+      if(!mLU[oem])mLU[oem]={};
       const n=(info.model||'').toLowerCase().replace(/[\s'' \-\(\)]/g,'');
-      if(n){if(!mLU[n])mLU[n]=[];mLU[n].push(ck);}
+      if(n){if(!mLU[oem][n])mLU[oem][n]=[];mLU[oem][n].push(ck);}
       const nk=ck.toLowerCase().replace(/[\s'' \-\(\)]/g,'');
-      if(nk&&nk!==n){if(!mLU[nk])mLU[nk]=[];mLU[nk].push(ck);}
+      if(nk&&nk!==n){if(!mLU[oem][nk])mLU[oem][nk]=[];mLU[oem][nk].push(ck);}
     });
     const resp=await fetchWithTimeout('https://docs.google.com/spreadsheets/d/1KTfrFucSwkstyBJjWrO-gLaxP8yGvuhqADzuUjyc5EI/export?format=csv&gid=2015909339',45000);
     if(!resp.ok){DT_FETCH_ERROR='HTTP '+resp.status;return;}
@@ -1651,7 +1661,7 @@ async function fetchDailyTrigger(){
       const src=(row[iSource]||'').trim();
       const partner=(row[iPartner]||'').trim();
       if(!partner)continue;
-      registerPartner(partner);
+      const resolvedOem=registerPartner(partner);
       const date=parseDTDate((row[iPush]||'').trim());
       if(!date)continue;
       const srcL=src.toLowerCase();
@@ -1676,20 +1686,27 @@ async function fetchDailyTrigger(){
       campKeys.add(partner);
       const ck2=DT_PARTNER_TO_CAMP[partner];
       if(ck2)campKeys.add(ck2);
+      /* modelCampKeys is computed once and reused for the Facebook-only breakdown below,
+         so DT_GEN_M/DT_TRIG_M and FB_MODEL_LEADS can never disagree on what a row's model
+         resolved to. */
+      const modelCampKeys=new Set();
       if(iModel!==-1){
         const modelRaw=(row[iModel]||'').trim();
         const makeRaw=iMake!==-1?(row[iMake]||'').trim():'';
         const dtMod=modelRaw.toLowerCase().replace(/[\s'' \-\(\)]/g,'');
         const dtMake=makeRaw.toLowerCase().replace(/[\s'' \-\(\)]/g,'');
-        const before=campKeys.size;
-        (mLU[dtMod]||[]).forEach(ck=>campKeys.add(ck));
-        if(dtMake)(mLU[dtMake+dtMod]||[]).forEach(ck=>campKeys.add(ck));
-        if(campKeys.size===before&&modelRaw){
-          const synthKey=(makeRaw?makeRaw+' ':'')+modelRaw;
-          registerCampaign(synthKey,PARTNER_TO_OEM_GROUP[partner],modelRaw);
-          campKeys.add(synthKey);
+        const oemLU=mLU[resolvedOem]||{};
+        (oemLU[dtMod]||[]).forEach(ck=>modelCampKeys.add(ck));
+        if(dtMake)(oemLU[dtMake+dtMod]||[]).forEach(ck=>modelCampKeys.add(ck));
+        if(!modelCampKeys.size&&modelRaw){
+          let synthKey=(makeRaw?makeRaw+' ':'')+modelRaw;
+          const collide=_campKeyByNorm[normKey(synthKey)];
+          if(collide&&OEM_MAP[collide]&&OEM_MAP[collide].oem!==resolvedOem)synthKey=resolvedOem+' '+synthKey;
+          registerCampaign(synthKey,resolvedOem,modelRaw);
+          modelCampKeys.add(synthKey);
         }
       }
+      modelCampKeys.forEach(ck=>campKeys.add(ck));
       campKeys.forEach(ck=>{
         const mk=date+'|'+ck;
         if(!dtGenM[mk])dtGenM[mk]={fb:0,org:0,cross:0};
@@ -1702,16 +1719,7 @@ async function fetchDailyTrigger(){
         nb[pk]=(nb[pk]||0)+1;
         const fbCamps=new Set();
         if(ck2)fbCamps.add(ck2);
-        if(iModel!==-1){
-          const modelRaw=(row[iModel]||'').trim();
-          const makeRaw=iMake!==-1?(row[iMake]||'').trim():'';
-          const dtMod=modelRaw.toLowerCase().replace(/[\s'' \-\(\)]/g,'');
-          const dtMake=makeRaw.toLowerCase().replace(/[\s'' \-\(\)]/g,'');
-          const before=fbCamps.size;
-          (mLU[dtMod]||[]).forEach(ck=>fbCamps.add(ck));
-          if(dtMake)(mLU[dtMake+dtMod]||[]).forEach(ck=>fbCamps.add(ck));
-          if(fbCamps.size===before&&modelRaw)fbCamps.add((makeRaw?makeRaw+' ':'')+modelRaw);
-        }
+        modelCampKeys.forEach(ck=>fbCamps.add(ck));
         fbCamps.forEach(ck=>{const mk=date+'|'+ck;nbM[mk]=(nbM[mk]||0)+1;});
       }
     }
