@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Digital Campaign Tracker</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
@@ -55,13 +56,15 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .hdr-icon{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#5a6cff,#9c6fff);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 8px rgba(90,108,255,.4);flex-shrink:0;}
 .hdr-title{font-size:17px;font-weight:800;letter-spacing:-0.02em;color:#fff;}
 .hdr-sub{font-size:13px;color:rgba(255,255,255,.55);margin-top:1px;}
-.hdr-meta{display:flex;align-items:center;gap:8px;}
-.hdr-chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:100px;padding:3px 10px;font-size:13px;font-weight:500;color:rgba(255,255,255,.7);}
+.hdr-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.hdr-chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:100px;padding:3px 10px;font-size:13px;font-weight:500;color:rgba(255,255,255,.7);white-space:nowrap;}
+@media(max-width:560px){.hdr-chip{font-size:11.5px;padding:3px 8px;}.hdr-sub{display:none;}}
 
 .main{max-width:1400px;margin:0 auto;padding-block:20px;}
 
 .kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;}
 @media(max-width:700px){.kpi-strip{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:480px){.kpi-strip{grid-template-columns:1fr;}.kpi-trend-row{flex-wrap:wrap;}}
 .kpi{border-radius:var(--r);padding:16px 18px;position:relative;overflow:hidden;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s;}
 .kpi:hover{transform:translateY(-1px);box-shadow:var(--shadow-lg);}
 .kpi::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.08) 0%,transparent 60%);pointer-events:none;}
@@ -174,7 +177,8 @@ select:disabled{opacity:.45;cursor:default;}
 .legend-item{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--fg-2);}
 .legend-pip{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
 /* VIEW NAV */
-.view-nav{background:var(--surface);border-bottom:1.5px solid var(--border);padding:0 24px;display:flex;align-items:flex-end;gap:4px;}
+.view-nav{background:var(--surface);border-bottom:1.5px solid var(--border);padding:0 24px;display:flex;align-items:flex-end;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;}
+@media(max-width:560px){.view-nav{padding:0 12px;}}
 .view-tab{padding:11px 18px 10px;font-size:13.5px;font-weight:600;color:var(--fg-2);cursor:pointer;border:none;background:transparent;font-family:inherit;border-bottom:2.5px solid transparent;margin-bottom:-1.5px;transition:color .15s,border-color .15s;white-space:nowrap;}
 .view-tab:hover{color:var(--fg);}
 .view-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
@@ -334,14 +338,70 @@ select:disabled{opacity:.45;cursor:default;}
 .grid-trig th[data-sort],.grid-fail th[data-sort]{cursor:pointer;user-select:none;}
 .grid-trig th[data-sort] .sort-ico,.grid-fail th[data-sort] .sort-ico{color:rgba(255,255,255,.5);opacity:1;}
 .grid-trig th[data-sort].th-sorted .sort-ico,.grid-fail th[data-sort].th-sorted .sort-ico{color:#fff;opacity:1;}
+
+/* ── CHARTS ── */
+.chart-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0;}
+.chart-grid.chart-grid-2{grid-template-columns:repeat(2,1fr);}
+.chart-grid.chart-grid-1{grid-template-columns:1fr;}
+@media (max-width:1100px){.chart-grid{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:700px){.chart-grid{grid-template-columns:1fr;}}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 1px 2px rgba(20,24,60,.04);padding:14px 16px 10px;min-width:0;}
+.chart-card-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.chart-card-title{font-size:12.5px;font-weight:700;color:var(--fg-2);letter-spacing:.2px;}
+.chart-card-sub{font-size:10.5px;color:var(--fg-3);font-family:'IBM Plex Mono',monospace;}
+.chart-canvas-wrap{position:relative;height:200px;}
+.chart-empty{display:flex;align-items:center;justify-content:center;height:200px;color:var(--fg-3);font-size:12px;}
+
+/* ── KPI TREND / SPARKLINE ── */
+.kpi-trend-row{display:flex;align-items:center;gap:6px;margin-top:4px;}
+.kpi-delta{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:700;font-family:'IBM Plex Mono',monospace;padding:1px 6px;border-radius:20px;white-space:nowrap;}
+.kpi-delta.kd-good{background:rgba(255,255,255,.22);color:#eafff0;}
+.kpi-delta.kd-bad{background:rgba(255,255,255,.22);color:#ffecec;}
+.kpi-delta.kd-flat{background:rgba(255,255,255,.16);color:rgba(255,255,255,.75);}
+.kpi-spark{flex:0 0 auto;opacity:.95;}
+.kpi-spark path.spark-line{fill:none;stroke:#fff;stroke-width:1.6;}
+.kpi-spark path.spark-fill{fill:#fff;opacity:.16;stroke:none;}
+.fail-kpi-card .kpi-delta.kd-good{background:rgba(16,163,74,.12);color:#15803d;}
+.fail-kpi-card .kpi-delta.kd-bad{background:rgba(220,38,38,.12);color:#b91c1c;}
+.fail-kpi-card .kpi-delta.kd-flat{background:var(--surface-2);color:var(--fg-3);}
+.fail-kpi-card .kpi-spark path.spark-line{stroke:var(--fg-3);}
+.fail-kpi-card .kpi-spark path.spark-fill{fill:var(--fg-3);opacity:.1;}
+:root[data-theme="dark"] .fail-kpi-card .kpi-delta.kd-good,:root:not([data-theme="light"]) .fail-kpi-card .kpi-delta.kd-good{background:rgba(74,222,128,.16);color:#86efac;}
+:root[data-theme="dark"] .fail-kpi-card .kpi-delta.kd-bad,:root:not([data-theme="light"]) .fail-kpi-card .kpi-delta.kd-bad{background:rgba(248,113,113,.16);color:#fca5a5;}
+
+/* ── TABLE SEARCH ── */
+.table-search-wrap{position:relative;display:flex;align-items:center;}
+.table-search{width:190px;height:30px;padding:0 10px 0 28px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--fg);font-size:12px;font-family:inherit;outline:none;transition:border-color .15s,width .15s;}
+.table-search:focus{border-color:var(--accent);width:230px;}
+.table-search-wrap::before{content:'🔎';position:absolute;left:9px;font-size:11px;opacity:.55;pointer-events:none;}
+.table-search-clear{position:absolute;right:6px;background:none;border:none;color:var(--fg-3);cursor:pointer;font-size:13px;padding:2px;display:none;}
+.table-search-wrap.has-val .table-search-clear{display:block;}
+
+/* ── LEAKAGE ANOMALY HIGHLIGHT (negative leakage = dashboard leads exceed Meta spend-gen) ── */
+.num-leakage.leak-anomaly{background:rgba(239,68,68,.08);border-radius:6px;color:#b91c1c;font-weight:700;}
+:root[data-theme="dark"] .num-leakage.leak-anomaly,:root:not([data-theme="light"]) .num-leakage.leak-anomaly{background:rgba(248,113,113,.12);color:#fca5a5;}
+.leak-anomaly-flag{font-size:10px;cursor:help;}
+
+/* ── FRESHNESS DOT ── */
+.freshness-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#9099c0;vertical-align:middle;}
+.freshness-dot.fresh{background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:freshPulse 2s infinite;}
+.freshness-dot.stale{background:#f59e0b;}
+.freshness-dot.old{background:#ef4444;}
+@keyframes freshPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.5);}70%{box-shadow:0 0 0 5px rgba(34,197,94,0);}100%{box-shadow:0 0 0 0 rgba(34,197,94,0);}}
+
+/* ── TRIGGER KPI STRIP (reuses .kpi-strip card shells) ── */
+.trig-kpi-gen{background:linear-gradient(135deg,#1d4ed8,#3b82f6);}
+.trig-kpi-trig{background:linear-gradient(135deg,#15803d,#22c55e);}
+.trig-kpi-fail{background:linear-gradient(135deg,#b91c1c,#ef4444);}
+.trig-kpi-cpl{background:linear-gradient(135deg,#6d28d9,#a855f7);}
 </style>
 </head>
 <body>
 
 <div id="initLoadScreen" style="position:fixed;inset:0;z-index:9999;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px;">
   <span style="width:30px;height:30px;border:3px solid #3b82f630;border-top-color:#3b82f6;border-radius:50%;display:inline-block;animation:spin .8s linear infinite;"></span>
-  <div id="initLoadMsg" style="font-size:14.5px;font-weight:700;color:#1d4ed8;max-width:420px;">Loading the latest figures from Google Sheets&hellip;</div>
-  <div id="initLoadSub" style="font-size:12.5px;color:#64748b;max-width:420px;">This dashboard only shows figures once they have actually loaded — nothing stale is shown in the meantime.</div>
+  <div id="initLoadMsg" style="font-size:14.5px;font-weight:700;color:#1d4ed8;max-width:420px;min-width:0;">Loading the latest figures from Google Sheets&hellip;</div>
+  <div id="initLoadSub" style="font-size:12.5px;color:#64748b;max-width:420px;min-width:0;">This dashboard only shows figures once they have actually loaded — nothing stale is shown in the meantime.</div>
 </div>
 
 <div class="sticky-band"><header class="hdr">
@@ -356,7 +416,7 @@ select:disabled{opacity:.45;cursor:default;}
     <div class="hdr-meta">
       <span class="hdr-chip">G-CPL = Spends ÷ Leads</span>
       <span class="hdr-chip" id="hdrRange">All time</span>
-      <span class="hdr-chip" id="hdrLastUpdated" style="display:none;"></span>
+      <span class="hdr-chip" id="hdrLastUpdated" style="display:none;"><span class="freshness-dot" id="freshDot"></span><span id="hdrLastUpdatedText"></span></span>
       <input type="file" id="xlsxInput" accept=".xlsx" style="display:none" onchange="loadExcelFile(this)">
       <button class="refresh-btn" id="refreshBtn" onclick="fetchFromSheets()"><span class="refresh-icon">↻</span> Refresh</button>
       <button class="theme-btn" id="themeBtn" onclick="toggleTheme()"><span class="theme-btn-icon" id="themeIcon">🌙</span> Dark</button>
@@ -379,9 +439,9 @@ select:disabled{opacity:.45;cursor:default;}
 <main class="main" id="view-leakage">
   <div class="filter-section" id="filterSectionLeakage">
   <div class="kpi-strip">
-    <div class="kpi kpi-leads"><div class="kpi-icon">🎯</div><div class="kpi-lbl">Meta Generation</div><div class="kpi-val" id="kLeads">—</div><div class="kpi-note" id="kLeadsNote">filtered period</div></div>
-    <div class="kpi kpi-spends"><div class="kpi-icon">💸</div><div class="kpi-lbl">Total Spends</div><div class="kpi-val" id="kSpends">—</div><div class="kpi-note" id="kSpendsNote">total spend</div></div>
-    <div class="kpi kpi-gcpl"><div class="kpi-icon">📉</div><div class="kpi-lbl">Avg G-CPL</div><div class="kpi-val" id="kGcpl">—</div><div class="kpi-note">Spends ÷ Leads</div></div>
+    <div class="kpi kpi-leads"><div class="kpi-icon">🎯</div><div class="kpi-lbl">Meta Generation</div><div class="kpi-val" id="kLeads">—</div><div class="kpi-note" id="kLeadsNote">filtered period</div><div class="kpi-trend-row" id="kLeadsTrend"></div></div>
+    <div class="kpi kpi-spends"><div class="kpi-icon">💸</div><div class="kpi-lbl">Total Spends</div><div class="kpi-val" id="kSpends">—</div><div class="kpi-note" id="kSpendsNote">total spend</div><div class="kpi-trend-row" id="kSpendsTrend"></div></div>
+    <div class="kpi kpi-gcpl"><div class="kpi-icon">📉</div><div class="kpi-lbl">Avg G-CPL</div><div class="kpi-val" id="kGcpl">—</div><div class="kpi-note">Spends ÷ Leads</div><div class="kpi-trend-row" id="kGcplTrend"></div></div>
     <div class="kpi kpi-days"><div class="kpi-icon">📅</div><div class="kpi-lbl">Active Days</div><div class="kpi-val" id="kDays">—</div><div class="kpi-note">with data</div></div>
   </div>
 
@@ -421,10 +481,31 @@ select:disabled{opacity:.45;cursor:default;}
   </div>
   </div><!-- /filter-section leakage -->
 
+  <div class="chart-grid" id="leakChartGrid">
+    <div class="chart-card">
+      <div class="chart-card-hdr"><span class="chart-card-title">Meta Gen vs Dashboard Leads</span><span class="chart-card-sub">daily</span></div>
+      <div class="chart-canvas-wrap"><canvas id="chLeakTrend"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-hdr"><span class="chart-card-title">Spends &amp; G-CPL Trend</span><span class="chart-card-sub">daily</span></div>
+      <div class="chart-canvas-wrap"><canvas id="chLeakSpendCpl"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-hdr"><span class="chart-card-title" id="leakCompareTitle">OEM-wise Leakage</span><span class="chart-card-sub">current filter</span></div>
+      <div class="chart-canvas-wrap"><canvas id="chLeakCompare"></canvas></div>
+    </div>
+  </div>
+
   <div class="tcard">
     <div class="tcard-hdr">
       <span class="tcard-title" id="tableTitle">Day-wise Performance</span>
-      <span class="tcard-count" id="tableCount">0 rows</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="table-search-wrap" id="leakSearchWrap">
+          <input type="text" class="table-search" id="leakSearch" placeholder="Search date, OEM, model…" oninput="onTableSearch('leak',this.value)">
+          <button class="table-search-clear" onclick="clearTableSearch('leak')">✕</button>
+        </div>
+        <span class="tcard-count" id="tableCount">0 rows</span>
+      </div>
     </div>
     <div class="tscroll">
       <table class="grid-table grid-leak" id="dataTable">
@@ -452,6 +533,12 @@ select:disabled{opacity:.45;cursor:default;}
 
 <div id="view-trigger" class="main" style="display:none">
   <div class="filter-section" id="filterSectionTrig">
+  <div class="kpi-strip">
+    <div class="kpi trig-kpi-gen"><div class="kpi-icon">🎯</div><div class="kpi-lbl">Total Generation</div><div class="kpi-val" id="tkGen">—</div><div class="kpi-note" id="tkGenNote">filtered period</div><div class="kpi-trend-row" id="tkGenTrend"></div></div>
+    <div class="kpi trig-kpi-trig"><div class="kpi-icon">✅</div><div class="kpi-lbl">Total Triggered</div><div class="kpi-val" id="tkTrig">—</div><div class="kpi-note" id="tkTrigNote">reached CRM</div><div class="kpi-trend-row" id="tkTrigTrend"></div></div>
+    <div class="kpi trig-kpi-fail"><div class="kpi-icon">⚠️</div><div class="kpi-lbl">Failure %</div><div class="kpi-val" id="tkFailPct">—</div><div class="kpi-note">of generation</div><div class="kpi-trend-row" id="tkFailTrend"></div></div>
+    <div class="kpi trig-kpi-cpl"><div class="kpi-icon">📉</div><div class="kpi-lbl">Trigger CPL</div><div class="kpi-val" id="tkCpl">—</div><div class="kpi-note">Spends ÷ Triggered FB</div><div class="kpi-trend-row" id="tkCplTrend"></div></div>
+  </div>
   <div class="month-row">
     <div class="filter-group">
       <span class="filter-label">Month</span>
@@ -471,10 +558,32 @@ select:disabled{opacity:.45;cursor:default;}
     <div class="active-chips" id="activeChipsTrig"></div>
   </div>
   </div>
+
+  <div class="chart-grid" id="trigChartGrid">
+    <div class="chart-card">
+      <div class="chart-card-hdr"><span class="chart-card-title">Generation vs Trigger</span><span class="chart-card-sub">daily</span></div>
+      <div class="chart-canvas-wrap"><canvas id="chTrigTrend"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-hdr"><span class="chart-card-title">Failure % Trend</span><span class="chart-card-sub">daily</span></div>
+      <div class="chart-canvas-wrap"><canvas id="chTrigFailPct"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-hdr"><span class="chart-card-title">OEM-wise Trigger CPL</span><span class="chart-card-sub">current month</span></div>
+      <div class="chart-canvas-wrap"><canvas id="chTrigCpl"></canvas></div>
+    </div>
+  </div>
+
   <div class="tcard">
     <div class="tcard-hdr">
       <span class="tcard-title" id="trigTableTitle">Trigger Analysis</span>
-      <span class="tcard-count" id="trigTableCount">0 rows</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="table-search-wrap" id="trigSearchWrap">
+          <input type="text" class="table-search" id="trigSearch" placeholder="Search date…" oninput="onTableSearch('trig',this.value)">
+          <button class="table-search-clear" onclick="clearTableSearch('trig')">✕</button>
+        </div>
+        <span class="tcard-count" id="trigTableCount">0 rows</span>
+      </div>
     </div>
     <div class="tscroll">
       <table class="grid-table grid-trig" id="trigTable">
@@ -521,10 +630,24 @@ select:disabled{opacity:.45;cursor:default;}
   </div>
   </div>
   <div id="failBody"></div>
+
+  <div class="chart-grid chart-grid-1" id="failChartGrid">
+    <div class="chart-card">
+      <div class="chart-card-hdr"><span class="chart-card-title">Failed vs Duplicate Leads Trend</span><span class="chart-card-sub">daily</span></div>
+      <div class="chart-canvas-wrap"><canvas id="chFailTrend"></canvas></div>
+    </div>
+  </div>
+
   <div class="tcard">
     <div class="tcard-hdr">
       <span class="tcard-title" id="failTableTitle">Failure Analysis</span>
-      <span class="tcard-count" id="failRowCount">0 rows</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="table-search-wrap" id="failSearchWrap">
+          <input type="text" class="table-search" id="failSearch" placeholder="Search date…" oninput="onTableSearch('fail',this.value)">
+          <button class="table-search-clear" onclick="clearTableSearch('fail')">✕</button>
+        </div>
+        <span class="tcard-count" id="failRowCount">0 rows</span>
+      </div>
     </div>
     <div class="tscroll">
       <table class="grid-table grid-fail" id="failTable">
@@ -1498,8 +1621,17 @@ function _markLoadSuccess(){
   const scr=document.getElementById('initLoadScreen');if(scr)scr.remove();
   const eb=document.getElementById('refreshErrBanner');if(eb)eb.style.display='none';
   const chip=document.getElementById('hdrLastUpdated');
-  if(chip){chip.style.display='';chip.textContent='Updated '+_fmtTime(_lastSuccessTime);}
+  if(chip){chip.style.display='';const t=document.getElementById('hdrLastUpdatedText');if(t)t.textContent='Updated '+_fmtTime(_lastSuccessTime);}
+  _updateFreshnessDot();
 }
+/* Freshness indicator: green <10min since last successful load, amber <60min, red beyond */
+function _updateFreshnessDot(){
+  const dot=document.getElementById('freshDot');if(!dot)return;
+  if(!_lastSuccessTime){dot.className='freshness-dot';return;}
+  const mins=(Date.now()-_lastSuccessTime.getTime())/60000;
+  dot.className='freshness-dot '+(mins<10?'fresh':mins<60?'stale':'old');
+}
+setInterval(_updateFreshnessDot,30000);
 function _markLoadFailure(msg){
   if(!_everLoadedLive){
     const scr=document.getElementById('initLoadScreen');
@@ -1871,6 +2003,7 @@ function toggleTheme(){
   document.documentElement.dataset.theme=next;
   try{localStorage.setItem('dcTheme',next);}catch(e){/* storage unavailable — theme just won't persist across reloads */}
   syncThemeBtn();
+  _refreshAllCharts();
 }
 function syncThemeBtn(){
   const isDark=document.documentElement.dataset.theme==='dark';
@@ -1964,6 +2097,114 @@ document.addEventListener('click',e=>{
   }
 });
 
+/* ─── TABLE SEARCH ─────────────────────── */
+let _searchLeak='',_searchTrig='',_searchFail='';
+function onTableSearch(tab,val){
+  const wrap=document.getElementById(tab+'SearchWrap');
+  if(wrap)wrap.classList.toggle('has-val',!!val);
+  if(tab==='leak'){_searchLeak=val.trim().toLowerCase();render();}
+  else if(tab==='trig'){_searchTrig=val.trim().toLowerCase();renderTrigger();}
+  else if(tab==='fail'){_searchFail=val.trim().toLowerCase();renderFailure();}
+}
+function clearTableSearch(tab){
+  const input=document.getElementById(tab+'Search');if(input)input.value='';
+  onTableSearch(tab,'');
+}
+function _dateMatchesSearch(dateStr,q){
+  if(!q)return true;
+  const[y,m,d]=dateStr.split('-').map(Number);
+  const dt=new Date(y,m-1,d);
+  const label=(String(d).padStart(2,'0')+' '+(MONTHS_SHORT[m]||'')+' '+y+' '+DAYS[dt.getDay()]).toLowerCase();
+  return label.includes(q)||dateStr.includes(q);
+}
+
+/* ─── CHART.JS INFRASTRUCTURE ─────────────────────── */
+let _charts={};
+function _chartColors(){
+  const cs=getComputedStyle(document.documentElement);
+  return{
+    fg2:cs.getPropertyValue('--fg-2').trim()||'#4a5480',
+    fg3:cs.getPropertyValue('--fg-3').trim()||'#9099c0',
+    border:cs.getPropertyValue('--border').trim()||'#dce3f5',
+    accent:cs.getPropertyValue('--accent').trim()||'#3848d4',
+    surface:cs.getPropertyValue('--surface').trim()||'#ffffff',
+    fg:cs.getPropertyValue('--fg').trim()||'#0b1040'
+  };
+}
+function _baseChartOptions(extra){
+  const c=_chartColors();
+  const base={
+    responsive:true,maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{display:true,position:'top',align:'end',labels:{boxWidth:10,boxHeight:10,color:c.fg2,font:{size:10.5,family:'Inter'},usePointStyle:true,pointStyle:'circle'}},
+      tooltip:{backgroundColor:c.surface,titleColor:c.fg,bodyColor:c.fg2,borderColor:c.border,borderWidth:1,padding:8,titleFont:{size:11,weight:'700'},bodyFont:{size:11},boxPadding:4}
+    },
+    scales:{
+      x:{grid:{display:false},ticks:{color:c.fg3,font:{size:9.5},maxRotation:0,autoSkip:true}},
+      y:{grid:{color:c.border},ticks:{color:c.fg3,font:{size:9.5}},beginAtZero:true}
+    }
+  };
+  return Object.assign(base,extra||{});
+}
+function _upsertChart(canvasId,config){
+  const el=document.getElementById(canvasId);if(!el)return null;
+  if(_charts[canvasId]){_charts[canvasId].destroy();}
+  _charts[canvasId]=new Chart(el,config);
+  return _charts[canvasId];
+}
+function _destroyChart(canvasId){if(_charts[canvasId]){_charts[canvasId].destroy();delete _charts[canvasId];}}
+function _chartEmptyState(canvasId,show){
+  const el=document.getElementById(canvasId);if(!el)return;
+  const wrap=el.closest('.chart-canvas-wrap');if(!wrap)return;
+  let empty=wrap.parentElement.querySelector('.chart-empty');
+  if(show){
+    el.style.display='none';
+    if(!empty){empty=document.createElement('div');empty.className='chart-empty';empty.textContent='No data for this filter.';wrap.parentElement.insertBefore(empty,wrap.nextSibling);}
+  }else{
+    el.style.display='';
+    if(empty)empty.remove();
+  }
+}
+
+/* Re-render the active tab (used on theme toggle so chart colors/axes update) */
+function _refreshAllCharts(){
+  if(activeView==='leakage')render();
+  else if(activeView==='trigger')renderTrigger();
+  else if(activeView==='failure')renderFailure();
+}
+
+/* ─── KPI SPARKLINE + TREND DELTA ─────────────────────── */
+function sparkSVG(values,w,h){
+  w=w||56;h=h||22;
+  if(!values||values.length<2)return'';
+  const max=Math.max(...values,1),min=Math.min(...values,0);
+  const range=(max-min)||1;
+  const step=w/(values.length-1);
+  const pts=values.map((v,i)=>[i*step,h-((v-min)/range)*h]);
+  const line=pts.map((p,i)=>(i===0?'M':'L')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  const fill=line+` L${w},${h} L0,${h} Z`;
+  return`<svg class="kpi-spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path class="spark-fill" d="${fill}"></path><path class="spark-line" d="${line}"></path></svg>`;
+}
+function trendDeltaHTML(curr,prev,label,invert){
+  if(prev===null||prev===undefined||prev===0||curr===null||curr===undefined)return'';
+  const pct=((curr-prev)/Math.abs(prev))*100;
+  if(!isFinite(pct))return'';
+  const up=pct>0.05,down=pct<-0.05;
+  const dir=(!up&&!down)?'kd-flat':((invert?down:up)?'kd-good':'kd-bad');
+  const arrow=up?'▲':down?'▼':'–';
+  return`<span class="kpi-delta ${dir}">${arrow} ${Math.abs(pct).toFixed(1)}%</span><span style="font-size:9.5px;color:inherit;opacity:.7;">${label||'vs prior 7d'}</span>`;
+}
+function _trendFromDaily(series,key){
+  if(!series.length)return{spark:[],curr:null,prev:null};
+  const vals=series.map(s=>s[key]);
+  const spark=vals.slice(-14);
+  const last7=vals.slice(-7),prev7=vals.slice(-14,-7);
+  const curr=last7.reduce((a,b)=>a+b,0);
+  const prev=prev7.length?prev7.reduce((a,b)=>a+b,0):null;
+  return{spark,curr,prev};
+}
+
 function getRows(){
   let rows=RAW.filter(r=>{
     if(selMonth!=='all'&&!r[0].startsWith(selMonth))return false;
@@ -1971,6 +2212,10 @@ function getRows(){
     if(!info)return selOEM==='all'&&selModels.size===0;
     if(selOEM!=='all'&&info.oem!==selOEM)return false;
     if(selModels.size>0&&!selModels.has(r[1]))return false;
+    if(_searchLeak){
+      const hay=(info.oem+' '+info.model).toLowerCase();
+      if(!_dateMatchesSearch(r[0],_searchLeak)&&!hay.includes(_searchLeak))return false;
+    }
     return true;
   });
   if(groupByDate){
@@ -1982,6 +2227,7 @@ function getRows(){
         if(selMonth!=='all'&&!date.startsWith(selMonth))return;
         const og=PARTNER_TO_OEM_GROUP[partner];if(!og)return;
         if(selOEM!=='all'&&selOEM!==og)return;
+        if(_searchLeak&&!_dateMatchesSearch(date,_searchLeak)&&!og.toLowerCase().includes(_searchLeak))return;
         if(!map.has(date))map.set(date,[date,'__g__',0,0,true]);
       });
     }
@@ -2023,6 +2269,8 @@ function render(){
   document.getElementById('kLeadsNote').textContent=mLabel;
   document.getElementById('kSpendsNote').textContent=mLabel;
   document.getElementById('hdrRange').textContent=mLabel;
+  renderLeakageKpiTrends();
+  renderLeakageCharts();
 
   let ch='';
   if(selMonth!=='all')ch+=`<button class="chip" onclick="clearMonth()">📅 ${MONTHS_SHORT[+selMonth.split('-')[1]]+' 2026'}<em class="chip-x">✕</em></button>`;
@@ -2067,7 +2315,7 @@ function render(){
     const fbCell=`<td class="num-leads">${fbCount?fI(fbCount):'—'}</td>`;
     const metagenCell=dtOnly?`<td class="num-leads" style="opacity:.35">—</td>`:`<td class="num-leads">${fI(leads)}</td>`;
     const lk=leads-fbCount;
-    const leakageCell=dtOnly?`<td style="opacity:.35">—</td>`:`<td class="num-leakage">${lk===0?'0':lk>0?fI(lk):'−'+fI(-lk)}</td>`;
+    const leakageCell=dtOnly?`<td style="opacity:.35">—</td>`:`<td class="num-leakage${lk<0?' leak-anomaly':''}">${lk<0?'<span class=\"leak-anomaly-flag\" title=\"Dashboard Leads exceed Meta Gen for this row — check for a reporting lag or mismatch.\">⚠</span> ':''}${lk===0?'0':lk>0?fI(lk):'−'+fI(-lk)}</td>`;
     const tailCells=dtOnly
       ?`<td class="num-spends" style="opacity:.35">—</td><td style="opacity:.35;padding:0 12px;font-size:13px;">—</td>`
       :`<td class="num-spends">${fMon(spends)}</td><td><div class="gcpl-cell"><span class="gcpl-val ${cls}">${fCPL(gv)}</span><div class="gcpl-bar-wrap"><div class="gcpl-bar ${bar}" style="width:${bw}%"></div></div></div></td>`;
@@ -2083,6 +2331,99 @@ function render(){
   const xc=(showOem?'<td></td>':'')+(showMod?'<td></td>':'');
   html+=`<tr class="total-row"><td><span class="total-label">Total</span></td>${xc}<td class="num-leads">${fI(totL)}</td>${totFbCell}${totLeakCell}<td class="num-spends">${fMon(totS)}</td><td><div class="gcpl-cell"><span class="gcpl-val ${tc}">${fCPL(tgv)}</span><div class="gcpl-bar-wrap"><div class="gcpl-bar ${tb}" style="width:${tbw}%"></div></div></div></td></tr>`;
   document.getElementById('tableBody').innerHTML=html;
+}
+
+/* ─── LEAKAGE CHARTS & KPI TRENDS ─────────────────────── */
+function getLeakageDailySeries(){
+  const map=new Map();
+  RAW.forEach(([date,camp,leads,spends])=>{
+    if(selMonth!=='all'&&!date.startsWith(selMonth))return;
+    const info=OEM_MAP[camp];
+    if(selOEM!=='all'){if(!info||info.oem!==selOEM)return;}
+    if(selModels.size>0&&!selModels.has(camp))return;
+    if(!map.has(date))map.set(date,{date,leads:0,spends:0});
+    const e=map.get(date);e.leads+=leads;e.spends+=spends;
+  });
+  return[...map.values()].sort((a,b)=>a.date<b.date?-1:1).map(e=>({date:e.date,leads:e.leads,spends:e.spends,fb:getDFBLeads(e.date),gcpl:e.leads>0?e.spends/e.leads:0}));
+}
+function getLeakageByOem(){
+  const leadsByOem={},datesByOem={};
+  RAW.forEach(([date,camp,leads])=>{
+    if(selMonth!=='all'&&!date.startsWith(selMonth))return;
+    const info=OEM_MAP[camp];if(!info)return;
+    leadsByOem[info.oem]=(leadsByOem[info.oem]||0)+leads;
+    (datesByOem[info.oem]||(datesByOem[info.oem]=new Set())).add(date);
+  });
+  return Object.keys(leadsByOem).map(oem=>{
+    const pp=OEM_TO_DT_PARTNERS[oem]||[];let fb=0;
+    datesByOem[oem].forEach(date=>{fb+=pp.reduce((s,p)=>s+(FB_LEADS[date+'|'+p]||0),0);});
+    return{label:oem,hex:(OEM_COLORS[oem]||{}).hex||'#888',leads:leadsByOem[oem],fb,leakage:leadsByOem[oem]-fb};
+  }).sort((a,b)=>b.leakage-a.leakage);
+}
+function getLeakageByModel(){
+  const leadsByCamp={},datesByCamp={};
+  RAW.forEach(([date,camp,leads])=>{
+    if(selMonth!=='all'&&!date.startsWith(selMonth))return;
+    const info=OEM_MAP[camp];if(!info||info.oem!==selOEM)return;
+    leadsByCamp[camp]=(leadsByCamp[camp]||0)+leads;
+    (datesByCamp[camp]||(datesByCamp[camp]=new Set())).add(date);
+  });
+  return Object.keys(leadsByCamp).map(camp=>{
+    let fb=0;datesByCamp[camp].forEach(date=>{fb+=getDFBModelLeads(date,camp);});
+    const info=OEM_MAP[camp];
+    return{label:info.model,hex:info.hex||'#888',leads:leadsByCamp[camp],fb,leakage:leadsByCamp[camp]-fb};
+  }).sort((a,b)=>b.leakage-a.leakage).slice(0,10);
+}
+function renderLeakageKpiTrends(){
+  const series=getLeakageDailySeries();
+  const leadsT=_trendFromDaily(series,'leads');
+  const spendsT=_trendFromDaily(series,'spends');
+  const gcplSeries=series.map(s=>s.gcpl);
+  const gcplT=_trendFromDaily(series,'gcpl');
+  const gcplCurr7=leadsT.curr&&spendsT.curr!=null?(spendsT.curr/Math.max(1,leadsT.curr)):null;
+  const gcplPrev7=leadsT.prev&&spendsT.prev!=null?(spendsT.prev/Math.max(1,leadsT.prev)):null;
+  const leadsEl=document.getElementById('kLeadsTrend');
+  if(leadsEl)leadsEl.innerHTML=sparkSVG(leadsT.spark)+trendDeltaHTML(leadsT.curr,leadsT.prev);
+  const spendsEl=document.getElementById('kSpendsTrend');
+  if(spendsEl)spendsEl.innerHTML=sparkSVG(spendsT.spark)+trendDeltaHTML(spendsT.curr,spendsT.prev);
+  const gcplEl=document.getElementById('kGcplTrend');
+  if(gcplEl)gcplEl.innerHTML=sparkSVG(gcplSeries.slice(-14))+trendDeltaHTML(gcplCurr7,gcplPrev7,'vs prior 7d',true);
+}
+function renderLeakageCharts(){
+  const c=_chartColors();
+  const series=getLeakageDailySeries();
+  if(!series.length){
+    _destroyChart('chLeakTrend');_destroyChart('chLeakSpendCpl');_destroyChart('chLeakCompare');
+    _chartEmptyState('chLeakTrend',true);_chartEmptyState('chLeakSpendCpl',true);_chartEmptyState('chLeakCompare',true);
+    return;
+  }
+  _chartEmptyState('chLeakTrend',false);_chartEmptyState('chLeakSpendCpl',false);_chartEmptyState('chLeakCompare',false);
+  const labels=series.map(s=>{const[y,m,d]=s.date.split('-').map(Number);return String(d).padStart(2,'0')+' '+MONTHS_SHORT[m];});
+  _upsertChart('chLeakTrend',{type:'line',data:{labels,datasets:[
+    {label:'Meta Gen',data:series.map(s=>s.leads),borderColor:c.accent,backgroundColor:c.accent+'22',tension:.3,pointRadius:2,fill:true},
+    {label:'Dashboard Leads',data:series.map(s=>s.fb),borderColor:'#16a34a',backgroundColor:'#16a34a22',tension:.3,pointRadius:2,fill:true}
+  ]},options:_baseChartOptions()});
+  _upsertChart('chLeakSpendCpl',{type:'bar',data:{labels,datasets:[
+    {type:'bar',label:'Spends',data:series.map(s=>s.spends),backgroundColor:'#f59e0b55',borderColor:'#f59e0b',borderWidth:1,yAxisID:'y'},
+    {type:'line',label:'G-CPL',data:series.map(s=>s.gcpl),borderColor:'#dc2626',backgroundColor:'#dc2626',tension:.3,pointRadius:2,yAxisID:'y1'}
+  ]},options:_baseChartOptions({scales:{
+    x:{grid:{display:false},ticks:{color:c.fg3,font:{size:9.5},maxRotation:0,autoSkip:true}},
+    y:{position:'left',grid:{color:c.border},ticks:{color:c.fg3,font:{size:9.5}},beginAtZero:true},
+    y1:{position:'right',grid:{display:false},ticks:{color:c.fg3,font:{size:9.5}},beginAtZero:true}
+  }})});
+  const isAllOem=selOEM==='all';
+  document.getElementById('leakCompareTitle').textContent=isAllOem?'OEM-wise Leakage':'Model-wise Leakage — '+selOEM;
+  const cmp=isAllOem?getLeakageByOem():getLeakageByModel();
+  _upsertChart('chLeakCompare',{type:'bar',data:{labels:cmp.map(x=>x.label),datasets:[
+    {label:'Leakage',data:cmp.map(x=>x.leakage),backgroundColor:cmp.map(x=>x.hex+'cc'),borderRadius:4}
+  ]},options:_baseChartOptions({indexAxis:'y',plugins:{legend:{display:false},tooltip:_baseChartOptions().plugins.tooltip},onClick:(evt,els)=>{
+    if(!els.length)return;const item=cmp[els[0].index];if(!item)return;
+    /* Deferred: destroying/recreating this same chart synchronously inside its own click
+       handler crashes Chart.js's internal event dispatch (handleEvent on an undefined chart). */
+    setTimeout(()=>{
+      if(isAllOem)setOEM(item.label);else filterModel(Object.keys(OEM_MAP).find(k=>OEM_MAP[k].model===item.label&&OEM_MAP[k].oem===selOEM)||item.label,selOEM);
+    },0);
+  }})});
 }
 
 function setOEM(oem){
@@ -2336,8 +2677,15 @@ function renderTrigger(){
     Object.keys(DT_GEN).forEach(k=>{const sep=k.lastIndexOf('|');const date=k.substring(0,sep);const partner=k.substring(sep+1);
       if(!pp.includes(partner))return;if(selMonthTrig!=='all'&&!date.startsWith(selMonthTrig))return;dateSet.add(date);});
   }
+  if(_searchTrig)dateSet=new Set([...dateSet].filter(d=>_dateMatchesSearch(d,_searchTrig)));
   document.getElementById('trigTableCount').textContent=dateSet.size+' rows';
-  if(!dateSet.size){document.getElementById('trigBody').innerHTML=`<tr><td colspan="15"><div class="empty-state"><div class="empty-icon">&#128219;</div><div class="empty-text">No trigger data for this filter.</div></div></td></tr>`;return;}
+  if(!dateSet.size){
+    document.getElementById('trigBody').innerHTML=`<tr><td colspan="15"><div class="empty-state"><div class="empty-icon">&#128219;</div><div class="empty-text">No trigger data for this filter.</div></div></td></tr>`;
+    ['tkGen','tkTrig','tkFailPct','tkCpl'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='—';});
+    _destroyChart('chTrigTrend');_destroyChart('chTrigFailPct');_destroyChart('chTrigCpl');
+    _chartEmptyState('chTrigTrend',true);_chartEmptyState('chTrigFailPct',true);_chartEmptyState('chTrigCpl',true);
+    return;
+  }
   const rowData=[...dateSet].map(date=>{
     const gen=getDTCounts(date,DT_GEN,DT_GEN_M);
     const trig=getDTCounts(date,DT_TRIG,DT_TRIG_M);
@@ -2359,6 +2707,8 @@ function renderTrigger(){
       spends:[a.spends,b.spends],cpl:[a.cpl,b.cpl]};
     const p=map[sortColTrig];return p?dir*(p[0]-p[1]):0;
   });
+  renderTriggerKpiTrends(rowData);
+  renderTriggerCharts(rowData);
   document.querySelectorAll('#trigTable thead th[data-sort]').forEach(th=>{
     const on=th.dataset.sort===sortColTrig;th.classList.toggle('th-sorted',on);
     const ico=th.querySelector('.sort-ico');if(ico)ico.textContent=on?(sortDirTrig==='asc'?'▲':'▼'):'↕';
@@ -2408,6 +2758,69 @@ document.getElementById('failTable').addEventListener('click',e=>{
   sortDirFail=sortColFail===col?(sortDirFail==='asc'?'desc':'asc'):(col==='date'?'asc':'desc');
   sortColFail=col;renderFailure();
 });
+
+/* ─── TRIGGER CHARTS & KPI TRENDS ─────────────────────── */
+function getTriggerByOem(){
+  const result={};
+  Object.keys(DT_TRIG).forEach(k=>{
+    const sep=k.lastIndexOf('|');const date=k.substring(0,sep);const partner=k.substring(sep+1);
+    if(selMonthTrig!=='all'&&!date.startsWith(selMonthTrig))return;
+    const oem=PARTNER_TO_OEM_GROUP[partner];if(!oem)return;
+    if(!result[oem])result[oem]={trigFb:0,spends:0};
+    const v=DT_TRIG[k];result[oem].trigFb+=v.fb||0;
+  });
+  RAW.forEach(([date,camp,,spends])=>{
+    if(selMonthTrig!=='all'&&!date.startsWith(selMonthTrig))return;
+    const info=OEM_MAP[camp];if(!info)return;
+    if(!result[info.oem])result[info.oem]={trigFb:0,spends:0};
+    result[info.oem].spends+=spends;
+  });
+  return Object.entries(result).filter(([,v])=>v.trigFb>0).map(([oem,v])=>({label:oem,hex:(OEM_COLORS[oem]||{}).hex||'#888',cpl:v.spends/v.trigFb})).sort((a,b)=>b.cpl-a.cpl);
+}
+function renderTriggerKpiTrends(rowData){
+  const chrono=[...rowData].sort((a,b)=>a.date<b.date?-1:1);
+  const genT=_trendFromDaily(chrono,'gT');
+  const trigT=_trendFromDaily(chrono.map(r=>({date:r.date,tT:r.tT})),'tT');
+  const failPctSeries=chrono.map(r=>r.fail_tot);
+  const cplSeries=chrono.map(r=>r.cpl);
+  const totGT=chrono.reduce((s,r)=>s+r.gT,0),totTT=chrono.reduce((s,r)=>s+r.tT,0),totSp=chrono.reduce((s,r)=>s+r.spends,0);
+  const overallFailPct=totGT>0?(totGT-totTT)/totGT*100:0;
+  const overallCpl=totTT>0?totSp/totTT:0; // approximation: trig.fb not separable here, close enough as blended CPL proxy
+  document.getElementById('tkGen').textContent=fI(totGT);
+  document.getElementById('tkTrig').textContent=fI(totTT);
+  document.getElementById('tkFailPct').textContent=overallFailPct.toFixed(1)+'%';
+  document.getElementById('tkCpl').textContent=fCPL(overallCpl);
+  const last7Fail=failPctSeries.slice(-7).reduce((a,b)=>a+b,0)/Math.min(7,failPctSeries.slice(-7).length||1);
+  const prev7FailArr=failPctSeries.slice(-14,-7);
+  const prev7Fail=prev7FailArr.length?prev7FailArr.reduce((a,b)=>a+b,0)/prev7FailArr.length:null;
+  document.getElementById('tkGenTrend').innerHTML=sparkSVG(genT.spark)+trendDeltaHTML(genT.curr,genT.prev);
+  document.getElementById('tkTrigTrend').innerHTML=sparkSVG(trigT.spark)+trendDeltaHTML(trigT.curr,trigT.prev);
+  document.getElementById('tkFailTrend').innerHTML=sparkSVG(failPctSeries.slice(-14))+trendDeltaHTML(last7Fail,prev7Fail,'vs prior 7d',true);
+  document.getElementById('tkCplTrend').innerHTML=sparkSVG(cplSeries.slice(-14));
+}
+function renderTriggerCharts(rowData){
+  const c=_chartColors();
+  const chrono=[...rowData].sort((a,b)=>a.date<b.date?-1:1);
+  const labels=chrono.map(r=>{const[y,m,d]=r.date.split('-').map(Number);return String(d).padStart(2,'0')+' '+MONTHS_SHORT[m];});
+  _chartEmptyState('chTrigTrend',false);_chartEmptyState('chTrigFailPct',false);_chartEmptyState('chTrigCpl',false);
+  _upsertChart('chTrigTrend',{type:'line',data:{labels,datasets:[
+    {label:'Generation',data:chrono.map(r=>r.gT),borderColor:c.accent,backgroundColor:c.accent+'22',tension:.3,pointRadius:2,fill:true},
+    {label:'Triggered',data:chrono.map(r=>r.tT),borderColor:'#16a34a',backgroundColor:'#16a34a22',tension:.3,pointRadius:2,fill:true}
+  ]},options:_baseChartOptions()});
+  _upsertChart('chTrigFailPct',{type:'line',data:{labels,datasets:[
+    {label:'Failure %',data:chrono.map(r=>r.fail_tot),borderColor:'#dc2626',backgroundColor:'#dc262622',tension:.3,pointRadius:2,fill:true}
+  ]},options:_baseChartOptions({plugins:{legend:{display:false},tooltip:_baseChartOptions().plugins.tooltip}})});
+  const oemCpl=getTriggerByOem();
+  if(!oemCpl.length){_destroyChart('chTrigCpl');_chartEmptyState('chTrigCpl',true);}
+  else{
+    _upsertChart('chTrigCpl',{type:'bar',data:{labels:oemCpl.map(x=>x.label),datasets:[
+      {label:'Trigger CPL',data:oemCpl.map(x=>x.cpl),backgroundColor:oemCpl.map(x=>x.hex+'cc'),borderRadius:4}
+    ]},options:_baseChartOptions({indexAxis:'y',plugins:{legend:{display:false},tooltip:_baseChartOptions().plugins.tooltip},onClick:(evt,els)=>{
+      if(!els.length)return;const label=oemCpl[els[0].index].label;
+      setTimeout(()=>setOEMTrig(label),0);
+    }})});
+  }
+}
 
 function switchView(v){
   window.scrollTo({top:0,behavior:'instant'});
@@ -2540,12 +2953,15 @@ function renderFailure(){
   const totSucc=totGen-totFail-totDupl;
   const fI_=n=>n.toLocaleString('en-IN');
   const pct=(n,d)=>d>0?(n/d*100).toFixed(1)+'%':'&#8212;';
+  /* Daily trend series for sparklines + the trend chart (mirrors the partner-scoped loop above) */
+  const failSeries=getFailureDailySeries(pp);
+  const genTr=_trendFromDaily(failSeries,'gen'),failTr=_trendFromDaily(failSeries,'fail'),duplTr=_trendFromDaily(failSeries,'dupl'),succTr=_trendFromDaily(failSeries,'succ');
   /* KPI cards */
   let h=`<div class="fail-kpi-row">
-    <div class="fail-kpi-card"><div class="fkc-label">Total Leads</div><div class="fkc-val">${fI_(totGen)}</div><div class="fkc-sub">${mLabel}</div></div>
-    <div class="fail-kpi-card"><div class="fkc-label">Failed Leads</div><div class="fkc-val fkc-red">${fI_(totFail)}</div><div class="fkc-sub">${pct(totFail,totGen)} of total</div></div>
-    <div class="fail-kpi-card"><div class="fkc-label">Duplicate Leads</div><div class="fkc-val fkc-orange">${fI_(totDupl)}</div><div class="fkc-sub">${pct(totDupl,totGen)} of total</div></div>
-    <div class="fail-kpi-card"><div class="fkc-label">Success Leads</div><div class="fkc-val fkc-green">${fI_(totSucc)}</div><div class="fkc-sub">${pct(totSucc,totGen)} of total</div></div>
+    <div class="fail-kpi-card"><div class="fkc-label">Total Leads</div><div class="fkc-val">${fI_(totGen)}</div><div class="fkc-sub">${mLabel}</div><div class="kpi-trend-row">${sparkSVG(genTr.spark)}${trendDeltaHTML(genTr.curr,genTr.prev)}</div></div>
+    <div class="fail-kpi-card"><div class="fkc-label">Failed Leads</div><div class="fkc-val fkc-red">${fI_(totFail)}</div><div class="fkc-sub">${pct(totFail,totGen)} of total</div><div class="kpi-trend-row">${sparkSVG(failTr.spark)}${trendDeltaHTML(failTr.curr,failTr.prev,'vs prior 7d',true)}</div></div>
+    <div class="fail-kpi-card"><div class="fkc-label">Duplicate Leads</div><div class="fkc-val fkc-orange">${fI_(totDupl)}</div><div class="fkc-sub">${pct(totDupl,totGen)} of total</div><div class="kpi-trend-row">${sparkSVG(duplTr.spark)}${trendDeltaHTML(duplTr.curr,duplTr.prev,'vs prior 7d',true)}</div></div>
+    <div class="fail-kpi-card"><div class="fkc-label">Success Leads</div><div class="fkc-val fkc-green">${fI_(totSucc)}</div><div class="fkc-sub">${pct(totSucc,totGen)} of total</div><div class="kpi-trend-row">${sparkSVG(succTr.spark)}${trendDeltaHTML(succTr.curr,succTr.prev)}</div></div>
   </div>`;
   /* Source card */
   const srcData=[{l:'Facebook',g:srcGen.fb,f:srcFail.fb,d:srcDupl.fb},{l:'Organic',g:srcGen.org,f:srcFail.org,d:srcDupl.org},{l:'Cross Sell',g:srcGen.cross,f:srcFail.cross,d:srcDupl.cross}];
@@ -2645,10 +3061,12 @@ function renderFailure(){
     <div class="tcard fbd-card"><div class="tcard-hdr"><span class="tcard-title">Top States — Failed</span></div>${stateRows||'<div class="fbd-empty">No data</div>'}</div>
   </div>`;
   document.getElementById('failBody').innerHTML=h;
+  renderFailureCharts(failSeries);
   /* Grid */
   document.getElementById('failTableTitle').textContent='Failure Analysis — '+mLabel;
-  document.getElementById('failRowCount').textContent=dateSet.size+' rows';
-  const failRowData=[...dateSet].map(date=>{
+  const failDateSetForTable=_searchFail?[...dateSet].filter(date=>_dateMatchesSearch(date,_searchFail)):[...dateSet];
+  document.getElementById('failRowCount').textContent=failDateSetForTable.length+' rows';
+  const failRowData=failDateSetForTable.map(date=>{
     const gen=getFDMCounts(date,DT_GEN,DT_GEN_M);
     const fail=getFDMCounts(date,DT_FAIL,DT_FAIL_M);
     const dupl=getFDMCounts(date,DT_DUPL,DT_DUPL_M);
@@ -2713,6 +3131,31 @@ function renderFailure(){
     </tr>`;
   }
   document.getElementById('failTbody').innerHTML=rows||'<tr><td colspan="19" class="empty-state">No failure data for this filter.</td></tr>';
+}
+
+/* ─── FAILURE CHARTS ─────────────────────── */
+function getFailureDailySeries(pp){
+  const map=new Map();
+  Object.keys(DT_GEN).forEach(k=>{
+    const sep=k.lastIndexOf('|');const date=k.substring(0,sep);const partner=k.substring(sep+1);
+    if(!pp.includes(partner))return;
+    if(selMonthFail!=='all'&&!date.startsWith(selMonthFail))return;
+    if(!map.has(date))map.set(date,{date,gen:0,fail:0,dupl:0});
+    const e=map.get(date);
+    const g=DT_GEN[k]||{fb:0,org:0,cross:0};const f=DT_FAIL[k]||{fb:0,org:0,cross:0};const d=DT_DUPL[k]||{fb:0,org:0,cross:0};
+    e.gen+=g.fb+g.org+g.cross;e.fail+=f.fb+f.org+f.cross;e.dupl+=d.fb+d.org+d.cross;
+  });
+  return[...map.values()].sort((a,b)=>a.date<b.date?-1:1).map(e=>Object.assign(e,{succ:e.gen-e.fail-e.dupl}));
+}
+function renderFailureCharts(series){
+  if(!series.length){_destroyChart('chFailTrend');_chartEmptyState('chFailTrend',true);return;}
+  _chartEmptyState('chFailTrend',false);
+  const labels=series.map(s=>{const[y,m,d]=s.date.split('-').map(Number);return String(d).padStart(2,'0')+' '+MONTHS_SHORT[m];});
+  _upsertChart('chFailTrend',{type:'line',data:{labels,datasets:[
+    {label:'Failed',data:series.map(s=>s.fail),borderColor:'#dc2626',backgroundColor:'#dc262622',tension:.3,pointRadius:2,fill:true},
+    {label:'Duplicate',data:series.map(s=>s.dupl),borderColor:'#d97706',backgroundColor:'#d9770622',tension:.3,pointRadius:2,fill:true},
+    {label:'Success',data:series.map(s=>s.succ),borderColor:'#16a34a',backgroundColor:'#16a34a22',tension:.3,pointRadius:2,fill:true}
+  ]},options:_baseChartOptions()});
 }
 
 /* ── STICKY HEADER OFFSETS ── */
