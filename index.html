@@ -60,22 +60,22 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .hdr-chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:100px;padding:3px 10px;font-size:13px;font-weight:500;color:rgba(255,255,255,.7);white-space:nowrap;}
 @media(max-width:560px){.hdr-chip{font-size:11.5px;padding:3px 8px;}.hdr-sub{display:none;}}
 
-.main{max-width:1400px;margin:0 auto;padding-block:20px;}
+.main{max-width:1400px;margin:0 auto;padding-block:14px;}
 
-.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px;align-items:stretch;}
 @media(max-width:700px){.kpi-strip{grid-template-columns:repeat(2,1fr);}}
 @media(max-width:480px){.kpi-strip{grid-template-columns:1fr;}.kpi-trend-row{flex-wrap:wrap;}}
-.kpi{border-radius:var(--r);padding:16px 18px;position:relative;overflow:hidden;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s;}
+.kpi{border-radius:var(--r);padding:11px 16px;position:relative;overflow:hidden;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s;min-height:106px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;}
 .kpi:hover{transform:translateY(-1px);box-shadow:var(--shadow-lg);}
 .kpi::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.08) 0%,transparent 60%);pointer-events:none;}
 .kpi-leads{background:linear-gradient(135deg,#1e2fa8,#3848d4);}
 .kpi-spends{background:linear-gradient(135deg,#8b3000,#c84400);}
 .kpi-gcpl{background:linear-gradient(135deg,#5c3800,#9a6500);}
 .kpi-days{background:linear-gradient(135deg,#005c30,#0a8a48);}
-.kpi-icon{font-size:22px;margin-bottom:10px;opacity:.85;}
-.kpi-lbl{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-bottom:5px;}
-.kpi-val{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;letter-spacing:-0.02em;color:#fff;line-height:1;margin-bottom:5px;word-break:break-all;}
-.kpi-note{font-size:12.5px;color:rgba(255,255,255,.5);}
+.kpi-icon{font-size:17px;margin-bottom:3px;opacity:.85;line-height:1;}
+.kpi-lbl{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-bottom:2px;line-height:1.2;}
+.kpi-val{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:600;letter-spacing:-0.02em;color:#fff;line-height:1.05;margin-bottom:2px;word-break:break-all;}
+.kpi-note{font-size:11px;color:rgba(255,255,255,.5);line-height:1.2;}
 @keyframes fadeUp{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
 .kpi-val.anim{animation:fadeUp .2s ease;}
 
@@ -286,12 +286,12 @@ select:disabled{opacity:.45;cursor:default;}
 .grid-leak td{border-left:1px solid var(--border);}
 .grid-leak td:first-child{border-left:none;}
 /* FAILURE ANALYSIS */
-.fail-kpi-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
-.fail-kpi-card{flex:1;min-width:160px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;}
-.fkc-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-3);margin-bottom:6px;}
-.fkc-val{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.1;color:var(--fg);}
+.fail-kpi-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;align-items:stretch;}
+.fail-kpi-card{flex:1;min-width:160px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:11px 18px;min-height:106px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;}
+.fkc-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-3);margin-bottom:3px;}
+.fkc-val{font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.1;color:var(--fg);margin-bottom:2px;}
 .fkc-val.fkc-red{color:#dc2626;}.fkc-val.fkc-orange{color:#d97706;}.fkc-val.fkc-green{color:#059669;}
-.fkc-sub{font-size:12px;color:var(--fg-3);margin-top:4px;}
+.fkc-sub{font-size:11px;color:var(--fg-3);line-height:1.2;}
 .fail-cards-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px;}
 @media(max-width:900px){.fail-cards-row{grid-template-columns:1fr;}}
 .fbd-card{padding:16px 20px;}
@@ -353,8 +353,8 @@ select:disabled{opacity:.45;cursor:default;}
 .chart-empty{display:flex;align-items:center;justify-content:center;height:200px;color:var(--fg-3);font-size:12px;}
 
 /* ── KPI TREND / SPARKLINE ── */
-.kpi-trend-row{display:flex;align-items:center;gap:6px;margin-top:4px;}
-.kpi-delta{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:700;font-family:'IBM Plex Mono',monospace;padding:1px 6px;border-radius:20px;white-space:nowrap;}
+.kpi-trend-row{display:flex;align-items:center;gap:5px;margin-top:3px;}
+.kpi-delta{display:inline-flex;align-items:center;gap:2px;font-size:9.5px;font-weight:700;font-family:'IBM Plex Mono',monospace;padding:0 5px;border-radius:20px;white-space:nowrap;line-height:1.6;}
 .kpi-delta.kd-good{background:rgba(255,255,255,.22);color:#eafff0;}
 .kpi-delta.kd-bad{background:rgba(255,255,255,.22);color:#ffecec;}
 .kpi-delta.kd-flat{background:rgba(255,255,255,.16);color:rgba(255,255,255,.75);}
@@ -2176,7 +2176,7 @@ function _refreshAllCharts(){
 
 /* ─── KPI SPARKLINE + TREND DELTA ─────────────────────── */
 function sparkSVG(values,w,h){
-  w=w||56;h=h||22;
+  w=w||40;h=h||13;
   if(!values||values.length<2)return'';
   const max=Math.max(...values,1),min=Math.min(...values,0);
   const range=(max-min)||1;
@@ -2193,7 +2193,7 @@ function trendDeltaHTML(curr,prev,label,invert){
   const up=pct>0.05,down=pct<-0.05;
   const dir=(!up&&!down)?'kd-flat':((invert?down:up)?'kd-good':'kd-bad');
   const arrow=up?'▲':down?'▼':'–';
-  return`<span class="kpi-delta ${dir}">${arrow} ${Math.abs(pct).toFixed(1)}%</span><span style="font-size:9.5px;color:inherit;opacity:.7;">${label||'vs prior 7d'}</span>`;
+  return`<span class="kpi-delta ${dir}">${arrow} ${Math.abs(pct).toFixed(1)}%</span><span style="font-size:9px;color:inherit;opacity:.7;">${label||'vs prior 7d'}</span>`;
 }
 function _trendFromDaily(series,key){
   if(!series.length)return{spark:[],curr:null,prev:null};
