@@ -14,6 +14,7 @@
   --bg: #ffffff; --surface: #ffffff; --surface-2: #f5f7fe; --surface-3: #eef1fc;
   --fg: #0b1040; --fg-2: #4a5480; --fg-3: #9099c0;
   --border: #dce3f5; --border-2: #e8edf8; --accent: #3848d4; --accent-soft: #eef0fb;
+  --col-div: rgba(11,16,64,.09); --col-div-strong: rgba(11,16,64,.18);
   --shadow-sm: 0 1px 2px rgba(10,16,60,.06);
   --shadow: 0 2px 8px rgba(10,16,60,.08), 0 0 0 1px rgba(10,16,60,.04);
   --shadow-lg: 0 8px 24px rgba(10,16,60,.12), 0 0 0 1px rgba(10,16,60,.04);
@@ -23,6 +24,7 @@
   --bg:#080b1a;--surface:#0e1228;--surface-2:#131830;--surface-3:#191e38;
   --fg:#d8e0f8;--fg-2:#6874a8;--fg-3:#333d68;--border:#1c2244;--border-2:#141930;
   --accent:#5a6cff;--accent-soft:#151a3a;
+  --col-div: rgba(216,224,248,.09); --col-div-strong: rgba(216,224,248,.18);
   --shadow-sm:0 1px 2px rgba(0,0,0,.4);
   --shadow:0 2px 8px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.04);
   --shadow-lg:0 8px 24px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04);
@@ -32,6 +34,7 @@
   --bg:#080b1a;--surface:#0e1228;--surface-2:#131830;--surface-3:#191e38;
   --fg:#d8e0f8;--fg-2:#6874a8;--fg-3:#333d68;--border:#1c2244;--border-2:#141930;
   --accent:#5a6cff;--accent-soft:#151a3a;
+  --col-div: rgba(216,224,248,.09); --col-div-strong: rgba(216,224,248,.18);
   --shadow-sm:0 1px 2px rgba(0,0,0,.4);
   --shadow:0 2px 8px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.04);
   --shadow-lg:0 8px 24px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04);
@@ -140,6 +143,14 @@ select:disabled{opacity:.45;cursor:default;}
 .grid-table tbody tr:hover{border-left-color:var(--row-accent,var(--border));}
 .grid-table tbody tr:hover td{background:var(--surface-2)!important;}
 .grid-table tbody tr:last-child td{border-bottom:none;}
+
+/* Subtle vertical column separators — premium BI look, not an Excel grid.
+   border-left on the "+ " sibling only, so each column boundary gets exactly
+   one line (never a double border), and header/body always align since both
+   share the same column widths via border-collapse. */
+.grid-table th + th,.grid-table td + td{border-left:1px solid var(--col-div);}
+.grid-table th:first-child + th,.grid-table td:first-child + td{border-left-color:var(--col-div-strong);}
+.grid-table .total-row td + td{border-left-color:var(--col-div-strong);}
 
 .date-cell{display:flex;flex-direction:column;gap:1px;}
 .date-main{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:500;}
@@ -283,8 +294,6 @@ select:disabled{opacity:.45;cursor:default;}
 .grid-leak th.sorted,.grid-leak th:hover{color:#000!important;}
 .grid-leak th[data-col="date"]:hover,.grid-leak th[data-col="date"].sorted{color:#fff!important;}
 .grid-leak th[data-col="oem"]:hover,.grid-leak th[data-col="oem"].sorted,.grid-leak th[data-col="model"]:hover,.grid-leak th[data-col="model"].sorted{color:#fff!important;}
-.grid-leak td{border-left:1px solid var(--border);}
-.grid-leak td:first-child{border-left:none;}
 /* FAILURE ANALYSIS */
 .fail-kpi-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px;align-items:stretch;}
 .fail-kpi-card{flex:1;min-width:160px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:11px 18px;min-height:106px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;}
