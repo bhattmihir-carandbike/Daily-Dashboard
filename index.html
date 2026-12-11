@@ -429,11 +429,53 @@ select:disabled{opacity:.45;cursor:default;}
   &#9888; Trigger/Failure data failed to load (large file) — showing previous data, which may be out of date. <a href="javascript:fetchFromSheets()" style="color:inherit;text-decoration:underline;">Retry refresh</a>.
 </div>
 <nav class="view-nav" id="viewNav">
+  <button class="view-tab" id="vtAccount" onclick="switchView('account')">Account Summary</button>
   <button class="view-tab active" id="vtLeakage" onclick="switchView('leakage')">Leakage Analysis</button>
   <button class="view-tab" id="vtTrigger" onclick="switchView('trigger')">Trigger Analysis</button>
   <button class="view-tab" id="vtFailure" onclick="switchView('failure')">Failure Analysis</button>
   <div class="nav-filter-chips" id="navFilterChips"></div>
 </nav>
+</div>
+
+<div id="view-account" class="main" style="display:none">
+  <div class="filter-section" id="filterSectionAcct">
+    <div class="month-row">
+      <div class="filter-group">
+        <span class="filter-label">Month</span>
+        <select id="monthSelAcct" onchange="setMonthAcct()">
+          <option value="all">All Months</option>
+        </select>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <div class="model-multi" id="modelMultiAcct">
+        <button class="model-multi-btn" id="modelMultiBtnAcct" onclick="toggleModelDropAcct()">
+          <span class="model-multi-label-inner">Model</span>
+          <span id="modelMultiLabelAcct">All Models</span>
+          <span class="model-multi-arrow">▾</span>
+        </button>
+        <div class="model-drop" id="modelDropAcct" hidden></div>
+      </div>
+      <div class="active-chips" id="acctActiveChips"></div>
+    </div>
+  </div>
+
+  <div class="tcard">
+    <div class="tcard-hdr">
+      <span class="tcard-title" id="acctTableTitle">Account Summary</span>
+      <span class="tcard-count" id="acctTableCount">0 accounts</span>
+    </div>
+    <div class="tscroll">
+      <table class="grid-table grid-acct" id="acctTable">
+        <thead><tr>
+          <th data-sort="account" class="sorted">Account <span class="sort-ico">▲</span></th>
+          <th data-sort="leads">Meta Leads (Facebook) <span class="sort-ico">↕</span></th>
+          <th data-sort="spends">Spends (₹) <span class="sort-ico">↕</span></th>
+        </tr></thead>
+        <tbody id="acctTableBody"></tbody>
+      </table>
+    </div>
+  </div>
 </div>
 
 <main class="main" id="view-leakage">
@@ -1606,6 +1648,9 @@ const _latestDate=RAW.reduce((mx,r)=>r[0]>mx?r[0]:mx,'');
 const _latestMonth=_latestDate.slice(0,7);
 let selMonth=_latestMonth||'all',selOEM='all';
 let selModels=new Set(); // empty = all models
+let selMonthAcct=_latestMonth||'all';
+let selModelsAcct=new Set(); // empty = all models
+let sortColAcct='account',sortDirAcct='asc';
 /* ─── Load-state tracking (Issue 1) ───────────────────────────────
    _everLoadedLive is false until a real Sheets/Excel load has actually
    succeeded. Until then #initLoadScreen stays up and the dashboard
@@ -1696,7 +1741,7 @@ function rebuildMonthOptions(rows){
   const sorted=[...months].sort((a,b)=>b.localeCompare(a));
   const MNAMES=["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const opts='<option value="all">All Months</option>'+sorted.map(m=>`<option value="${m}">${MNAMES[+m.split('-')[1]]} ${m.split('-')[0]}</option>`).join('');
-  ['monthSel','monthSelTrig','monthSelFail'].forEach(id=>{const s=document.getElementById(id);if(s)s.innerHTML=opts;});
+  ['monthSel','monthSelTrig','monthSelFail','monthSelAcct'].forEach(id=>{const s=document.getElementById(id);if(s)s.innerHTML=opts;});
 }
 function _applyData(agg){
   if(!Object.keys(agg).length){console.warn('fetchFromSheets: no rows matched, keeping existing data');return;}
@@ -1709,14 +1754,18 @@ function _applyData(agg){
   selMonth=latest;selOEM='all';selModels.clear();sortCol='date';sortDir='asc';groupByDate=true;
   selMonthTrig=latest;selOEMTrig='all';selModelsTrig.clear();
   selMonthFail=latest;selOEMFail='all';selModelsFail.clear();
+  selMonthAcct=latest;selModelsAcct.clear();
   document.getElementById('monthSel').value=latest;
   const mst=document.getElementById('monthSelTrig');if(mst)mst.value=latest;
   const msf=document.getElementById('monthSelFail');if(msf)msf.value=latest;
+  const msa=document.getElementById('monthSelAcct');if(msa)msa.value=latest;
   buildOemTabs();buildModelDrop();updateModelLabel();render();
   buildOemTabsTrig();buildModelDropTrig();updateModelLabelTrig();
   buildOemTabsFail();buildModelDropFail();updateModelLabelFail();
+  buildModelDropAcct();updateModelLabelAcct();
   if(activeView==='trigger')renderTrigger();
   if(activeView==='failure')renderFailure();
+  if(activeView==='account')renderAccountSummary();
   document.querySelectorAll('.grid-table th').forEach(h=>{const on=h.dataset.col===sortCol;h.classList.toggle('sorted',on);const ico=h.querySelector('.sort-ico');if(ico)ico.textContent=on?(sortDir==='asc'?'▲':'▼'):'↕';});
 }
 function parseCSVText(text){
@@ -2426,6 +2475,119 @@ function renderLeakageCharts(){
   }})});
 }
 
+/* ─── ACCOUNT SUMMARY ─────────────────────── */
+function getActiveForMonthAcct(){
+  const camps=new Set();
+  RAW.forEach(r=>{
+    if(selMonthAcct!=='all'&&!r[0].startsWith(selMonthAcct))return;
+    if(OEM_MAP[r[1]])camps.add(r[1]);
+  });
+  return{camps};
+}
+function getModelCampsAcct(){
+  const{camps:activeCamps}=getActiveForMonthAcct();
+  return Object.keys(OEM_MAP).filter(c=>activeCamps.has(c));
+}
+function buildModelDropAcct(){
+  const camps=getModelCampsAcct();
+  const drop=document.getElementById('modelDropAcct');if(!drop)return;
+  if(!camps.length){drop.innerHTML='<div style="padding:8px 10px;color:var(--fg-3);font-size:12px;">No models</div>';return;}
+  let h=`<div class="model-drop-all"><button class="model-drop-all-btn" onclick="clearModelsAcct()">Clear all</button></div>`;
+  h+=camps.map(camp=>{
+    const info=OEM_MAP[camp];const sel=selModelsAcct.has(camp);
+    return`<button class="model-opt${sel?' sel':''}" onclick="toggleModelOptAcct('${camp.replace(/'/g,"\\'")}')" data-camp="${camp}">
+      <span class="model-opt-dot" style="background:${info?.hex||'#888'}"></span>${info?.model||camp}
+      <span class="model-check">${sel?'✓':''}</span></button>`;
+  }).join('');
+  drop.innerHTML=h;
+}
+function updateModelLabelAcct(){
+  const el=document.getElementById('modelMultiLabelAcct');if(!el)return;
+  if(selModelsAcct.size===0){el.innerHTML='All Models';return;}
+  const names=[...selModelsAcct].map(c=>OEM_MAP[c]?.model||c);
+  if(selModelsAcct.size===1)el.innerHTML=names[0];
+  else el.innerHTML=`<span class="model-badge-count">${selModelsAcct.size}</span> Models`;
+}
+function toggleModelDropAcct(){
+  const drop=document.getElementById('modelDropAcct');const btn=document.getElementById('modelMultiBtnAcct');
+  const willOpen=drop.hidden;
+  if(willOpen){buildModelDropAcct();drop.hidden=false;btn.classList.add('open');}
+  else{drop.hidden=true;btn.classList.remove('open');}
+}
+function toggleModelOptAcct(camp){
+  if(selModelsAcct.has(camp))selModelsAcct.delete(camp);else selModelsAcct.add(camp);
+  const avail=new Set(getModelCampsAcct());
+  [...selModelsAcct].forEach(c=>{if(!avail.has(c))selModelsAcct.delete(c);});
+  buildModelDropAcct();updateModelLabelAcct();renderAccountSummary();
+}
+function clearModelsAcct(){selModelsAcct.clear();buildModelDropAcct();updateModelLabelAcct();renderAccountSummary();}
+function setMonthAcct(){selMonthAcct=document.getElementById('monthSelAcct').value;buildModelDropAcct();updateModelLabelAcct();renderAccountSummary();}
+function clearMonthAcct(){selMonthAcct='all';const s=document.getElementById('monthSelAcct');if(s)s.value='all';buildModelDropAcct();updateModelLabelAcct();renderAccountSummary();}
+
+/* Account-wise Meta/Facebook generation + spend — same source rows (RAW) and
+   month/model filtering as Leakage's getRows(), just grouped by OEM instead
+   of by date/campaign, and with no OEM-tab scoping (every account is a row). */
+function getAccountSummaryRows(){
+  const byOem={};
+  RAW.forEach(([date,camp,leads,spends])=>{
+    if(selMonthAcct!=='all'&&!date.startsWith(selMonthAcct))return;
+    const info=OEM_MAP[camp];if(!info)return;
+    if(selModelsAcct.size>0&&!selModelsAcct.has(camp))return;
+    if(!byOem[info.oem])byOem[info.oem]={account:info.oem,leads:0,spends:0};
+    byOem[info.oem].leads+=leads;byOem[info.oem].spends+=spends;
+  });
+  const rows=Object.values(byOem);
+  rows.sort((a,b)=>{
+    if(sortColAcct==='account'){const av=a.account,bv=b.account;return sortDirAcct==='asc'?(av<bv?-1:av>bv?1:0):(av>bv?-1:av<bv?1:0);}
+    const av=sortColAcct==='leads'?a.leads:a.spends,bv=sortColAcct==='leads'?b.leads:b.spends;
+    return sortDirAcct==='asc'?av-bv:bv-av;
+  });
+  return rows;
+}
+function sortAccount(col){
+  sortDirAcct=sortColAcct===col?(sortDirAcct==='asc'?'desc':'asc'):(col==='account'?'asc':'desc');
+  sortColAcct=col;renderAccountSummary();
+}
+document.getElementById('acctTable').addEventListener('click',e=>{
+  const th=e.target.closest('th[data-sort]');if(!th)return;
+  sortAccount(th.dataset.sort);
+});
+function renderAccountSummary(){
+  const rows=getAccountSummaryRows();
+  const mLabel=(!selMonthAcct||selMonthAcct==='all')?'All time':(MONTHS_SHORT[+selMonthAcct.split('-')[1]]||'')+' '+selMonthAcct.split('-')[0];
+  document.getElementById('acctTableTitle').textContent=`Account Summary — ${mLabel}`;
+  document.getElementById('acctTableCount').textContent=`${rows.length} account${rows.length===1?'':'s'}`;
+
+  let ch='';
+  if(selMonthAcct!=='all')ch+=`<button class="chip" onclick="clearMonthAcct()">📅 ${MONTHS_SHORT[+selMonthAcct.split('-')[1]]+' '+selMonthAcct.split('-')[0]}<em class="chip-x">✕</em></button>`;
+  if(selModelsAcct.size>0){
+    [...selModelsAcct].forEach(camp=>{
+      const info=OEM_MAP[camp];const hex=info?.hex||'#888';
+      ch+=`<button class="chip" style="background:${hex}15;border-color:${hex}40;color:${hex};" onclick="toggleModelOptAcct('${camp.replace(/'/g,"\\'")}')">
+        <span style="width:7px;height:7px;border-radius:50%;background:${hex};display:inline-block;"></span>
+        ${info?.model||camp}<em class="chip-x" style="background:${hex}20;">✕</em></button>`;
+    });
+  }
+  document.getElementById('acctActiveChips').innerHTML=ch;
+
+  document.querySelectorAll('#acctTable thead th[data-sort]').forEach(th=>{
+    const on=th.dataset.sort===sortColAcct;th.classList.toggle('sorted',on);
+    const ico=th.querySelector('.sort-ico');if(ico)ico.textContent=on?(sortDirAcct==='asc'?'▲':'▼'):'↕';
+  });
+
+  if(!rows.length){
+    document.getElementById('acctTableBody').innerHTML=`<tr><td colspan="3"><div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No data for this filter.</div></div></td></tr>`;
+    return;
+  }
+  const totLeads=rows.reduce((s,r)=>s+r.leads,0),totSpends=rows.reduce((s,r)=>s+r.spends,0);
+  let html=rows.map(r=>{
+    const c=OEM_COLORS[r.account]||{hex:'#888',bg:'rgba(136,136,136,.1)'};
+    return`<tr><td><span class="oem-badge" style="background:${c.bg};color:${c.hex};">${r.account}</span></td><td class="num-leads">${fI(r.leads)}</td><td class="num-spends">${fMon(r.spends)}</td></tr>`;
+  }).join('');
+  html+=`<tr class="total-row"><td><span class="total-label">TOTAL</span></td><td class="num-leads">${fI(totLeads)}</td><td class="num-spends">${fMon(totSpends)}</td></tr>`;
+  document.getElementById('acctTableBody').innerHTML=html;
+}
+
 function setOEM(oem){
   selOEM=oem;
   if(selModels.size>0){const oemsSelected=[...selModels].map(c=>OEM_MAP[c]?.oem);if(oem!=='all'&&!oemsSelected.every(o=>o===oem))selModels.clear();}
@@ -2745,6 +2907,8 @@ document.addEventListener('click',e=>{
   if(m&&!m.contains(e.target)){const drop=document.getElementById('modelDropTrig');const btn=document.getElementById('modelMultiBtnTrig');if(drop){drop.hidden=true;if(btn)btn.classList.remove('open');}}
   const mf=document.getElementById('modelMultiFail');
   if(mf&&!mf.contains(e.target)){const drop=document.getElementById('modelDropFail');const btn=document.getElementById('modelMultiBtnFail');if(drop){drop.hidden=true;if(btn)btn.classList.remove('open');}}
+  const ma=document.getElementById('modelMultiAcct');
+  if(ma&&!ma.contains(e.target)){const drop=document.getElementById('modelDropAcct');const btn=document.getElementById('modelMultiBtnAcct');if(drop){drop.hidden=true;if(btn)btn.classList.remove('open');}}
 });
 document.getElementById('trigTable').addEventListener('click',e=>{
   const th=e.target.closest('th[data-sort]');if(!th)return;
@@ -2828,9 +2992,11 @@ function switchView(v){
   document.querySelectorAll('.view-tab').forEach(b=>b.classList.remove('active'));
   const btn=document.getElementById('vt'+v.charAt(0).toUpperCase()+v.slice(1));
   if(btn)btn.classList.add('active');
+  document.getElementById('view-account').style.display=v==='account'?'':'none';
   document.getElementById('view-leakage').style.display=v==='leakage'?'':'none';
   document.getElementById('view-trigger').style.display=v==='trigger'?'':'none';
   document.getElementById('view-failure').style.display=v==='failure'?'':'none';
+  if(v==='account'){buildModelDropAcct();updateModelLabelAcct();renderAccountSummary();}
   if(v==='trigger'){buildOemTabsTrig();buildModelDropTrig();renderTrigger();}
   if(v==='failure'){buildOemTabsFail();buildModelDropFail();updateModelLabelFail();renderFailure();}
   _updateStickyOffsets();
@@ -2849,6 +3015,7 @@ document.getElementById('monthSel').addEventListener('change',e=>{selMonth=e.tar
 
 document.getElementById('monthSel').value=selMonth;
 buildOemTabs();buildModelDrop();updateModelLabel();syncThemeBtn();render();
+buildModelDropAcct();updateModelLabelAcct();
 document.querySelectorAll('.grid-table th').forEach(h=>{const on=h.dataset.col===sortCol;h.classList.toggle('sorted',on);const i=h.querySelector('.sort-ico');if(i)i.textContent=on?(sortDir==='asc'?'▲':'▼'):'↕';});
 /* ─── FAILURE ANALYSIS ─────────────────────────── */
 function buildOemTabsFail(){
